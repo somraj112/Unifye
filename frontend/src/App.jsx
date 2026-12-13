@@ -8,20 +8,31 @@ import Notes from './pages/Notes';
 import Marketplace from './pages/Marketplace';
 import LostFound from './pages/LostFound';
 import ComponentsPage from './pages/ComponentsShowcase';
+import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import ProtectedRoute from './components/ProtectedRoute';
+import PublicRoute from './components/PublicRoute';
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Public marketing site */}
+        <Route
+          path="/"
+          element={
+            <PublicRoute>
+              <Landing />
+            </PublicRoute>
+          }
+        />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
-        
+
+        {/* Authenticated application */}
         <Route element={<ProtectedRoute />}>
-          <Route path="/" element={<MainLayout />}>
-            <Route index element={<Navigate to="/feed" replace />} />
+          <Route element={<MainLayout />}>
             <Route path="feed" element={<Feed />} />
             <Route path="schedule" element={<Schedule />} />
             <Route path="events" element={<Events />} />

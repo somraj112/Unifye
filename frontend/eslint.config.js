@@ -23,7 +23,13 @@ export default defineConfig([
       },
     },
     rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      // `argsIgnorePattern` mirrors `varsIgnorePattern`: components that are
+      // only referenced inside JSX (e.g. `icon: Icon`) are otherwise reported
+      // as unused by core `no-unused-vars`, which does not track JSX usage.
+      'no-unused-vars': [
+        'error',
+        { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^[A-Z_]' },
+      ],
     },
   },
 ])

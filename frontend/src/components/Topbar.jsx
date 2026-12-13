@@ -20,6 +20,8 @@ const Topbar = () => {
   }, []);
 
   const handleLogout = async () => {
+    // Clearing the session flips the protected-route guard, which sends the
+    // student back to the public landing page.
     await logout();
   };
 
