@@ -129,7 +129,7 @@ const UploadNoteModal = ({ isOpen, onClose, onUpload, onUpdate, isUploading, edi
               value={formData.semester}
               onChange={handleChange}
               required={!isEditMode}
-              className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-red-500 focus:ring-red-500 focus:outline-none"
+              className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-(--pine) focus:ring-(--pine) focus:outline-none"
             >
               <option value="" disabled>Select semester</option>
               {SEMESTER_OPTIONS.map(sem => (
@@ -175,11 +175,11 @@ const UploadNoteModal = ({ isOpen, onClose, onUpload, onUpdate, isUploading, edi
               </div>
             )}
 
-            <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-xl hover:border-red-400 transition-colors bg-gray-50">
+            <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-xl hover:border-(--pine) transition-colors bg-gray-50">
               <div className="space-y-1 text-center">
                 <UploadCloud className="mx-auto h-10 w-10 text-gray-400" />
                 <div className="flex text-sm text-gray-600 justify-center">
-                  <label htmlFor="file-upload" className="relative cursor-pointer bg-white rounded-md font-medium text-red-600 hover:text-red-500 focus-within:outline-none">
+                  <label htmlFor="file-upload" className="relative cursor-pointer bg-white rounded-md font-medium text-(--clay) hover:text-(--forest) focus-within:outline-none">
                     <span>{isEditMode ? 'Choose new file' : 'Upload a file'}</span>
                     <input
                       id="file-upload"
@@ -194,7 +194,7 @@ const UploadNoteModal = ({ isOpen, onClose, onUpload, onUpdate, isUploading, edi
                 </div>
                 <p className="text-xs text-gray-500">PDF or image files up to 15MB</p>
                 {formData.file && (
-                  <p className="text-sm text-green-600 font-semibold mt-1">
+                  <p className="text-sm text-(--pine) font-semibold mt-1">
                     ✓ {formData.file.name}
                   </p>
                 )}

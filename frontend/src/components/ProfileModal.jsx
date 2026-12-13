@@ -42,7 +42,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-(--forest)/40 backdrop-blur-sm p-4">
       <div className="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
         
         {/* Header */}
@@ -65,7 +65,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
                 {previewUrl ? (
                   <img src={previewUrl} alt={user.name} className="w-full h-full object-cover" />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-orange-100 text-orange-500">
+                  <div className="w-full h-full flex items-center justify-center bg-(--peach) text-(--clay)">
                     <User size={40} />
                   </div>
                 )}
@@ -110,7 +110,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
                 onChange={(e) => setBio(e.target.value)}
                 rows={3}
                 placeholder="Tell us a little about yourself..."
-                className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-colors resize-none text-sm"
+                className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-(--pine) focus:border-(--pine) transition-colors resize-none text-sm"
               />
             </div>
           </div>
@@ -129,7 +129,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
             type="button"
             onClick={handleSave}
             disabled={loading || (bio === user.bio && !avatarFile)}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-orange-500 border border-transparent rounded-lg hover:bg-orange-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-(--forest) border border-transparent rounded-lg hover:bg-(--pine) transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
           >
             {loading && <Loader2 size={16} className="animate-spin" />}
             Save Changes

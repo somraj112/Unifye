@@ -38,7 +38,7 @@ const AuthSelect = ({
           } pr-11 ${
             error
               ? 'border-red-300 focus:border-red-400 focus:ring-red-100'
-              : 'border-gray-200 focus:border-[#FF4D4D] focus:ring-[#FF4D4D]/10'
+              : 'border-gray-200 focus:border-(--pine) focus:ring-(--pine)/15'
           }`}
           {...props}
         >

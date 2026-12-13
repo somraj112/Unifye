@@ -6,7 +6,6 @@ import Button from '../ui/Button';
 
 const ItemCard = ({ item, onResolve, onDelete }) => {
   const isLost = item.type === 'lost';
-  const badgeColor = isLost ? 'bg-red-500 text-white' : 'bg-green-500 text-white';
 
   return (
     <Card noPadding className="h-full flex flex-col group hover:shadow-lg transition-shadow">
@@ -18,7 +17,7 @@ const ItemCard = ({ item, onResolve, onDelete }) => {
             className="w-full h-full object-cover"
         />
         <div className="absolute top-4 left-4 z-10">
-            <Badge className={`${badgeColor} font-bold uppercase tracking-wide text-[10px] px-2 py-1 shadow-sm border-none`}>
+            <Badge variant={isLost ? 'lost' : 'found'} className="font-bold uppercase tracking-wide text-[10px] px-2 py-1 shadow-sm border-none">
                 {item.type}
             </Badge>
         </div>
@@ -44,7 +43,7 @@ const ItemCard = ({ item, onResolve, onDelete }) => {
         <div className="mt-auto border-t border-gray-50 pt-4">
             {item.status === 'resolved' ? (
                 <div className="flex space-x-2">
-                    <div className="flex-1 py-2 bg-gray-100 text-gray-500 rounded-lg text-sm font-medium flex items-center justify-center">
+                    <div className="flex-1 py-2 bg-(--sage) text-(--pine) rounded-lg text-sm font-medium flex items-center justify-center">
                         <CheckCircle size={16} className="mr-2" /> Resolved
                     </div>
                     <button 
@@ -57,7 +56,7 @@ const ItemCard = ({ item, onResolve, onDelete }) => {
             ) : (
                 <div className="flex space-x-2">
                     <Button 
-                        variant="outline" 
+                        variant="secondary"
                         className="flex-1 justify-center"
                         onClick={() => onResolve(item._id || item.id)}
                     >

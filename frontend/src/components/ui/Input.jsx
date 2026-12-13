@@ -23,8 +23,8 @@ const Input = ({
         <input
           className={`block w-full ${
             Icon ? 'pl-10' : 'pl-4'
-          } pr-4 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#FF4D4D] focus:border-transparent transition-shadow disabled:bg-gray-50 disabled:text-gray-500 sm:text-sm ${
-            error ? 'border-red-300 ring-red-200 focus:ring-red-500' : ''
+          } pr-4 py-2.5 bg-white border rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 transition-shadow disabled:bg-gray-50 disabled:text-gray-500 sm:text-sm ${
+            error ? 'border-red-300 focus:ring-red-500' : 'border-gray-200 focus:ring-(--pine)'
           }`}
           {...props}
         />

@@ -1,9 +1,17 @@
 const { google } = require("googleapis");
 
-const oauth2Client = new google.auth.OAuth2(
-  process.env.GOOGLE_CLIENT_ID,
-  process.env.GOOGLE_CLIENT_SECRET,
-  process.env.GOOGLE_REDIRECT_URI
-);
+function createOAuthClient() {
+  const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI } = process.env;
+  if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET || !GOOGLE_REDIRECT_URI) {
+    throw new Error("Google Calendar is not configured", { cause: "GOOGLE_CONFIG" });
+  }
 
-module.exports = { google, oauth2Client };
+  // The library mutates client.credentials when it refreshes an access token.
+  return new google.auth.OAuth2({
+    clientId: GOOGLE_CLIENT_ID,
+    clientSecret: GOOGLE_CLIENT_SECRET,
+    redirectUri: GOOGLE_REDIRECT_URI,
+  });
+}
+
+module.exports = { google, createOAuthClient };

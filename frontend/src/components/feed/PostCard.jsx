@@ -135,7 +135,7 @@ const PostCard = ({ post, onDelete, onEdit }) => {
       {/* Header */}
       <div className="flex justify-between items-start mb-4 relative">
         <div className="flex items-center space-x-3">
-          <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center font-bold text-blue-600 overflow-hidden">
+          <div className="h-10 w-10 rounded-full bg-(--peach) flex items-center justify-center font-bold text-(--clay) overflow-hidden">
              {post.authorId?.avatarUrl ? (
                  <img src={post.authorId.avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
              ) : (
@@ -154,7 +154,7 @@ const PostCard = ({ post, onDelete, onEdit }) => {
             <div className="relative">
                 <button 
                     onClick={() => setShowOptions(!showOptions)}
-                    className="text-gray-300 hover:text-gray-600 p-1"
+                    className="text-gray-400 hover:text-gray-900 p-1"
                 >
                     <MoreHorizontal size={20} />
                 </button>
@@ -184,7 +184,7 @@ const PostCard = ({ post, onDelete, onEdit }) => {
               <textarea 
                   value={editContent}
                   onChange={(e) => setEditContent(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm min-h-[100px] focus:outline-none focus:ring-1 focus:ring-blue-500 transition-all resize-none"
+                  className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm min-h-[100px] focus:outline-none focus:ring-1 focus:ring-(--pine) transition-all resize-none"
               />
               <div className="flex justify-end gap-2 mt-2">
                   <button 
@@ -196,7 +196,7 @@ const PostCard = ({ post, onDelete, onEdit }) => {
                   <button 
                       onClick={handleUpdate}
                       disabled={isUpdating}
-                      className="px-3 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md transition-colors disabled:opacity-50 flex items-center"
+                      className="px-3 py-1.5 text-xs font-medium text-white bg-(--forest) hover:bg-(--pine) rounded-md transition-colors disabled:opacity-50 flex items-center"
                   >
                       {isUpdating ? 'Saving...' : 'Save Changes'}
                   </button>
@@ -252,14 +252,14 @@ const PostCard = ({ post, onDelete, onEdit }) => {
         <div className="flex space-x-6">
             <button 
                 onClick={handleLike}
-                className={`flex items-center space-x-2 text-sm font-medium transition-colors ${liked ? 'text-red-500' : 'text-gray-500 hover:text-red-500'}`}
+                className={`flex items-center space-x-2 text-sm font-medium transition-colors ${liked ? 'text-(--clay)' : 'text-gray-500 hover:text-(--clay)'}`}
             >
                 <Heart size={20} fill={liked ? "currentColor" : "none"} />
                 <span>{likeCount}</span>
             </button>
             <button 
                 onClick={toggleComments}
-                className={`flex items-center space-x-2 text-sm font-medium transition-colors ${showComments ? 'text-blue-500' : 'text-gray-500 hover:text-blue-500'}`}
+                className={`flex items-center space-x-2 text-sm font-medium transition-colors ${showComments ? 'text-(--pine)' : 'text-gray-500 hover:text-(--pine)'}`}
             >
                 <MessageCircle size={20} />
                 <span>{commentCount}</span>
@@ -279,12 +279,12 @@ const PostCard = ({ post, onDelete, onEdit }) => {
                       value={newComment}
                       onChange={(e) => setNewComment(e.target.value)}
                       placeholder="Write a comment..."
-                      className="flex-1 bg-gray-50 text-sm rounded-full px-4 py-2 border-transparent focus:bg-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                      className="flex-1 bg-gray-50 text-sm rounded-full px-4 py-2 border-transparent focus:bg-white focus:border-(--pine) focus:ring-1 focus:ring-(--pine) outline-none transition-all"
                   />
                   <button 
                       type="submit"
                       disabled={!newComment.trim()}
-                      className="text-blue-600 p-2 disabled:opacity-50 hover:bg-blue-50 rounded-full transition-colors"
+                      className="text-(--pine) p-2 disabled:opacity-50 hover:bg-(--sage) rounded-full transition-colors"
                   >
                       <Send size={18} />
                   </button>

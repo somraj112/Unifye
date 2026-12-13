@@ -15,7 +15,7 @@ const ProductCard = ({ product, onContact, onDelete }) => {
             className="w-full h-full object-cover"
         />
         <div className="absolute top-4 left-4 z-10">
-            <Badge className="bg-white/90 text-black font-bold uppercase tracking-wide text-[10px] px-2 py-1 shadow-sm border-none">
+            <Badge variant="overlay" className="font-bold uppercase tracking-wide text-[10px] px-2 py-1 shadow-sm border-none">
                 {product.category || 'Item'}
             </Badge>
         </div>
@@ -25,7 +25,7 @@ const ProductCard = ({ product, onContact, onDelete }) => {
       <div className="p-4 flex flex-col flex-1">
         <div className="flex justify-between items-start mb-2">
             <h3 className="font-bold text-gray-900 leading-tight text-lg">{product.title}</h3>
-            <span className="text-red-500 font-bold ml-2 text-lg">₹{product.price}</span>
+            <span className="text-(--clay) font-bold ml-2 text-lg">₹{product.price}</span>
         </div>
         
         <p className="text-sm text-gray-500 mb-4 line-clamp-2">{product.description || 'No description provided.'}</p>

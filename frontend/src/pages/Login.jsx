@@ -86,7 +86,7 @@ const Login = () => {
           New to Unifye?{' '}
           <Link
             to="/signup"
-            className="inline-flex items-center gap-1 font-semibold text-[#FF4D4D] transition-colors hover:text-[#E63E3E]"
+            className="inline-flex items-center gap-1 font-semibold text-(--clay) transition-colors hover:text-(--forest)"
           >
             Create an account
             <ArrowRight className="h-4 w-4" />
@@ -146,7 +146,7 @@ const Login = () => {
               type="checkbox"
               checked={rememberMe}
               onChange={(e) => setRememberMe(e.target.checked)}
-              className="h-4 w-4 rounded border-gray-300 text-[#FF4D4D] focus:ring-2 focus:ring-[#FF4D4D]/40"
+              className="h-4 w-4 rounded border-gray-300 text-(--clay) focus:ring-2 focus:ring-(--clay)/40"
             />
             Remember me
           </label>
@@ -154,16 +154,16 @@ const Login = () => {
           <button
             type="button"
             onClick={() => setNotice((prev) => !prev)}
-            className="text-sm font-semibold text-[#FF4D4D] transition-colors hover:text-[#E63E3E]"
+            className="text-sm font-semibold text-(--clay) transition-colors hover:text-(--forest)"
           >
             Forgot password?
           </button>
         </div>
 
         {notice && (
-          <div className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50 p-3.5">
-            <Info className="mt-0.5 h-[18px] w-[18px] shrink-0 text-blue-500" />
-            <p className="text-sm text-blue-700">
+          <div className="flex items-start gap-3 rounded-xl border border-(--line) bg-(--sage) p-3.5">
+            <Info className="mt-0.5 h-[18px] w-[18px] shrink-0 text-(--pine)" />
+            <p className="text-sm text-(--forest)">
               Password reset isn’t available yet. Please contact your campus administrator to
               reset your password.
             </p>
@@ -173,7 +173,7 @@ const Login = () => {
         <button
           type="submit"
           disabled={loading}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF4D4D] px-5 py-3.5 text-[15px] font-semibold text-white shadow-lg shadow-red-200 transition-all duration-200 hover:bg-[#E63E3E] hover:shadow-xl hover:shadow-red-200 focus:outline-none focus:ring-2 focus:ring-[#FF4D4D] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-(--forest) px-5 py-3.5 text-[15px] font-semibold text-white shadow-lg shadow-(--forest)/10 transition-all duration-200 hover:bg-(--pine) hover:shadow-xl hover:shadow-(--forest)/10 focus:outline-none focus:ring-2 focus:ring-(--clay) focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none"
         >
           {loading ? (
             <>

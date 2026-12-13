@@ -17,8 +17,8 @@ const Select = ({
       )}
       <div className="relative">
         <select
-          className={`block w-full pl-4 pr-10 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#FF4D4D] focus:border-transparent appearance-none sm:text-sm transition-shadow ${
-            error ? 'border-red-300 ring-red-200 focus:ring-red-500' : ''
+          className={`block w-full pl-4 pr-10 py-2.5 bg-white border rounded-xl text-gray-900 focus:outline-none focus:ring-2 appearance-none sm:text-sm transition-shadow ${
+            error ? 'border-red-300 focus:ring-red-500' : 'border-gray-200 focus:ring-(--pine)'
           }`}
           {...props}
         >

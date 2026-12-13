@@ -83,16 +83,6 @@ const AddScheduleModal = ({ isOpen, onClose, onCreate, onUpdate, onDelete, isCre
     } else {
       onCreate(payload);
     }
-    
-    // Reset form
-    setFormData({
-      title: '',
-      description: '',
-      startDate: '',
-      startTime: '',
-      endDate: '',
-      endTime: ''
-    });
   };
 
   return (
@@ -161,7 +151,7 @@ const AddScheduleModal = ({ isOpen, onClose, onCreate, onUpdate, onDelete, isCre
                 value={formData.description}
                 onChange={handleChange}
                 placeholder="Optional description"
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 min-h-[100px]"
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-(--pine) focus:border-(--pine) min-h-[100px]"
              />
            </div>
         </div>
@@ -171,6 +161,7 @@ const AddScheduleModal = ({ isOpen, onClose, onCreate, onUpdate, onDelete, isCre
              <button
                type="button"
                onClick={() => onDelete(initialData.id)}
+               disabled={isCreating}
                className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors flex items-center justify-center"
                title="Delete Event"
              >

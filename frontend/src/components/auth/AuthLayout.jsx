@@ -28,7 +28,7 @@ const Brand = ({ inverted = false }) => (
   <div className="flex items-center gap-2.5">
     <span
       className={`flex h-9 w-9 items-center justify-center rounded-xl text-lg font-bold shadow-lg ${
-        inverted ? 'bg-white text-[#FF4D4D] shadow-black/10' : 'bg-[#FF4D4D] text-white shadow-red-200'
+        inverted ? 'bg-(--ivory) text-(--forest) shadow-black/10' : 'bg-(--forest) text-white shadow-(--forest)/10'
       }`}
     >
       U
@@ -42,12 +42,12 @@ const Brand = ({ inverted = false }) => (
 );
 
 const BrandPanel = () => (
-  <section className="relative hidden overflow-hidden bg-gradient-to-br from-[#FF7A7A] via-[#FF4D4D] to-[#E11D48] lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-14">
+  <section className="relative hidden overflow-hidden bg-gradient-to-br from-(--pine) via-(--forest) to-(--forest) lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-14">
     {/* Decorative background */}
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
       <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-white/10 blur-3xl" />
       <div className="absolute -bottom-40 -right-20 h-[28rem] w-[28rem] rounded-full bg-white/10 blur-3xl" />
-      <div className="absolute left-1/3 top-1/3 h-40 w-40 rounded-full bg-amber-200/20 blur-2xl" />
+      <div className="absolute left-1/3 top-1/3 h-40 w-40 rounded-full bg-(--sage)/5 blur-2xl" />
       <div
         className="absolute inset-0 opacity-[0.07]"
         style={{
@@ -64,7 +64,7 @@ const BrandPanel = () => (
 
     <div className="relative max-w-lg">
       <p className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white backdrop-blur">
-        <span className="h-1.5 w-1.5 rounded-full bg-white" />
+        <span className="h-1.5 w-1.5 rounded-full bg-(--peach)" />
         Built for students
       </p>
 
@@ -73,7 +73,7 @@ const BrandPanel = () => (
         <br />
         all in one place.
       </h2>
-      <p className="mt-4 text-[15px] leading-relaxed text-white/80">
+      <p className="mt-4 text-[15px] leading-relaxed text-(--sage)">
         Unifye brings your feed, timetable, events, notes and marketplace together —
         so you spend less time juggling apps and more time on campus.
       </p>
@@ -81,12 +81,12 @@ const BrandPanel = () => (
       <ul className="mt-9 grid gap-x-6 gap-y-5 sm:grid-cols-2">
         {FEATURES.map((feature) => (
           <li key={feature.title} className="flex items-start gap-3">
-            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white backdrop-blur">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-(--peach) text-(--clay)">
               <feature.icon className="h-[18px] w-[18px]" strokeWidth={2.2} />
             </span>
             <div>
               <p className="text-sm font-semibold text-white">{feature.title}</p>
-              <p className="mt-0.5 text-[13px] leading-snug text-white/70">{feature.text}</p>
+              <p className="mt-0.5 text-[13px] leading-snug text-(--sage)">{feature.text}</p>
             </div>
           </li>
         ))}
@@ -105,7 +105,7 @@ const BrandPanel = () => (
           </span>
         ))}
       </div>
-      <p className="text-[13px] leading-snug text-white/75">
+      <p className="text-[13px] leading-snug text-(--sage)">
         Join students already sharing notes, events and opportunities on Unifye.
       </p>
     </div>
@@ -113,7 +113,7 @@ const BrandPanel = () => (
 );
 
 const AuthLayout = ({ title, subtitle, children, footer }) => (
-  <div className="min-h-screen bg-[#FBFBFB] font-sans text-gray-900 lg:grid lg:grid-cols-[1.05fr_1fr]">
+  <div className="min-h-screen bg-(--ivory) font-sans text-gray-900 lg:grid lg:grid-cols-[1.05fr_1fr]">
     <BrandPanel />
 
     <main className="flex min-h-screen flex-col px-5 py-8 sm:px-8 lg:px-12 lg:py-12">

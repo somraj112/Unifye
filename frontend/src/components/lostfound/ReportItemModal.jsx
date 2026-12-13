@@ -84,24 +84,24 @@ const ReportItemModal = ({ isOpen, onClose, onReport, isReporting }) => {
                 name="description"
                 value={formData.description}
                 onChange={handleChange}
-                className="w-full rounded-xl border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500 min-h-[80px]"
+                className="w-full rounded-xl border border-gray-300 bg-white shadow-sm focus:border-(--pine) focus:ring-(--pine) min-h-[80px]"
                 placeholder="Color, brand, distinguishing marks..."
             />
         </div>
 
         <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Image (Optional)</label>
-            <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-xl hover:border-red-400 transition-colors bg-gray-50">
+            <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-xl hover:border-(--pine) transition-colors bg-gray-50">
                 <div className="space-y-1 text-center">
                     <UploadCloud className="mx-auto h-12 w-12 text-gray-400" />
                     <div className="flex text-sm text-gray-600">
-                        <label htmlFor="lf-image-upload" className="relative cursor-pointer bg-white rounded-md font-medium text-red-600 hover:text-red-500 focus-within:outline-none">
+                        <label htmlFor="lf-image-upload" className="relative cursor-pointer bg-white rounded-md font-medium text-(--clay) hover:text-(--forest) focus-within:outline-none">
                             <span>Upload an image</span>
                             <input id="lf-image-upload" name="image" type="file" accept="image/*" className="sr-only" onChange={handleFileChange} />
                         </label>
                     </div>
                     {formData.image && (
-                         <p className="text-sm text-green-600 font-semibold mt-2">Selected: {formData.image.name}</p>
+                         <p className="text-sm text-(--pine) font-semibold mt-2">Selected: {formData.image.name}</p>
                     )}
                 </div>
             </div>

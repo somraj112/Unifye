@@ -27,7 +27,7 @@ const Topbar = () => {
 
   return (
     <>
-      <header className="h-[72px] bg-white flex items-center justify-between px-8 sticky top-0 z-10">
+      <header className="h-[72px] bg-(--ivory) border-b border-gray-200 flex items-center justify-between px-8 sticky top-0 z-10">
         {/* Search Bar */}
         <div className="flex-1 max-w-lg">
           <div className="relative">
@@ -36,7 +36,7 @@ const Topbar = () => {
             </div>
             <input
               type="text"
-              className="block w-full pl-10 pr-3 py-3 border border-gray-100 rounded-full leading-5 bg-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-200 focus:border-gray-200 sm:text-sm shadow-sm transition-shadow hover:shadow-md"
+              className="block w-full pl-10 pr-3 py-3 border border-gray-100 rounded-full leading-5 bg-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-(--pine) focus:border-(--pine) sm:text-sm shadow-sm transition-shadow hover:shadow-md"
               placeholder="Search Unifye..."
             />
           </div>
@@ -45,7 +45,7 @@ const Topbar = () => {
         {/* Right Actions */}
         <div className="flex items-center space-x-4">
           <button className="p-2 rounded-full text-gray-400 hover:text-gray-500 hover:bg-gray-100 transition relative border border-gray-100">
-             <span className="absolute top-2 right-2.5 block h-1.5 w-1.5 rounded-full ring-2 ring-white bg-red-400"></span>
+             <span className="absolute top-2 right-2.5 block h-1.5 w-1.5 rounded-full ring-2 ring-(--ivory) bg-(--clay)"></span>
             <Bell size={20} />
           </button>
           
@@ -53,9 +53,9 @@ const Topbar = () => {
           <div className="relative" ref={dropdownRef}>
             <button
               onClick={() => setDropdownOpen(!dropdownOpen)}
-              className="flex items-center gap-2 focus:outline-none"
+              className="flex items-center gap-2 rounded-full"
             >
-              <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-gray-100 hover:border-orange-200 transition-colors flex items-center justify-center bg-gray-50 text-gray-400">
+              <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-gray-100 hover:border-(--pine) transition-colors flex items-center justify-center bg-(--peach) text-(--clay)">
                 {user?.avatarUrl ? (
                   <img src={user.avatarUrl} alt={user.name} className="w-full h-full object-cover" />
                 ) : (

@@ -15,8 +15,8 @@ const Tabs = ({ tabs, activeTab, onTabChange, className = '' }) => {
             onClick={() => onTabChange(value)}
             className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 whitespace-nowrap ${
               isActive
-                ? 'bg-black text-white shadow-md'
-                : 'bg-white text-gray-600 hover:bg-gray-50 border border-gray-200'
+                ? 'bg-(--forest) text-white shadow-sm'
+                : 'bg-white text-gray-600 hover:bg-(--sage) border border-gray-200'
             }`}
           >
             {typeof tab === 'object' ? tab.label : tab}

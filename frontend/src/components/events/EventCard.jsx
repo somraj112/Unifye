@@ -28,7 +28,7 @@ const EventCard = ({ event, currentUser, onRegister, onEdit, onDelete }) => {
             className="w-full h-full object-cover"
         />
         <div className="absolute top-4 left-4">
-            <Badge className="bg-white/90 text-black font-bold uppercase tracking-wide text-[10px] px-2 py-1 border-none shadow-sm">
+            <Badge variant="overlay" className="font-bold uppercase tracking-wide text-[10px] px-2 py-1 border-none shadow-sm">
                 {event.type || 'Event'}
             </Badge>
         </div>
@@ -58,18 +58,18 @@ const EventCard = ({ event, currentUser, onRegister, onEdit, onDelete }) => {
         
         <div className="space-y-2 mb-6">
             <div className="flex items-center text-gray-500 text-sm">
-                <Calendar size={16} className="mr-2.5 text-red-500 min-w-[16px]" /> 
+                <Calendar size={16} className="mr-2.5 text-(--clay) min-w-[16px]" />
                 <span>{formatDate(event.startDate, event.startTime)}</span>
             </div>
             <div className="flex items-center text-gray-500 text-sm">
-                <MapPin size={16} className="mr-2.5 text-red-500" /> 
+                <MapPin size={16} className="mr-2.5 text-(--clay)" />
                 <span>{event.location}</span>
             </div>
         </div>
 
         <div className="mt-auto">
             <Button 
-                className="w-full bg-black hover:bg-gray-800 text-white rounded-xl py-3"
+                className="w-full py-3"
                 onClick={() => onRegister(event.id)}
             >
                 Register

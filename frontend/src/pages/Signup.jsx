@@ -147,7 +147,7 @@ const Signup = () => {
           Already have an account?{' '}
           <Link
             to="/login"
-            className="inline-flex items-center gap-1 font-semibold text-[#FF4D4D] transition-colors hover:text-[#E63E3E]"
+            className="inline-flex items-center gap-1 font-semibold text-(--clay) transition-colors hover:text-(--forest)"
           >
             Sign in
             <ArrowRight className="h-4 w-4" />
@@ -293,7 +293,7 @@ const Signup = () => {
                   setFieldErrors((prev) => ({ ...prev, terms: '' }));
                 }
               }}
-              className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-[#FF4D4D] focus:ring-2 focus:ring-[#FF4D4D]/40"
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-(--clay) focus:ring-2 focus:ring-(--clay)/40"
             />
             <span>
               I agree to the Terms of Service and Privacy Policy, and to keep Unifye a respectful
@@ -308,7 +308,7 @@ const Signup = () => {
         <button
           type="submit"
           disabled={loading}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF4D4D] px-5 py-3.5 text-[15px] font-semibold text-white shadow-lg shadow-red-200 transition-all duration-200 hover:bg-[#E63E3E] hover:shadow-xl hover:shadow-red-200 focus:outline-none focus:ring-2 focus:ring-[#FF4D4D] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-(--forest) px-5 py-3.5 text-[15px] font-semibold text-white shadow-lg shadow-(--forest)/10 transition-all duration-200 hover:bg-(--pine) hover:shadow-xl hover:shadow-(--forest)/10 focus:outline-none focus:ring-2 focus:ring-(--clay) focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none"
         >
           {loading ? (
             <>

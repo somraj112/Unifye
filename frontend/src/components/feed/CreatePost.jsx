@@ -41,7 +41,7 @@ const CreatePost = ({ onPost, isPosting }) => {
     <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 mb-6">
       <div className="flex space-x-4">
         <div className="flex-shrink-0">
-           <div className="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center font-bold text-gray-500">
+           <div className="h-10 w-10 rounded-full bg-(--peach) flex items-center justify-center font-bold text-(--clay)">
               ME
            </div>
         </div>
@@ -80,7 +80,7 @@ const CreatePost = ({ onPost, isPosting }) => {
               />
               <button 
                   onClick={() => imageInputRef.current?.click()}
-                  className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-full transition-colors"
+                  className="p-2 text-gray-400 hover:text-(--clay) hover:bg-(--peach) rounded-full transition-colors"
                   type="button"
               >
                 <Image size={20} />
@@ -95,7 +95,7 @@ const CreatePost = ({ onPost, isPosting }) => {
               />
               <button 
                   onClick={() => videoInputRef.current?.click()}
-                  className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-full transition-colors"
+                  className="p-2 text-gray-400 hover:text-(--clay) hover:bg-(--peach) rounded-full transition-colors"
                   type="button"
               >
                 <Video size={20} />

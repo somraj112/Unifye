@@ -12,7 +12,7 @@ const EmptyState = ({
   return (
     <div className={`text-center py-12 ${className}`}>
       {Icon && (
-        <div className="mx-auto h-12 w-12 text-gray-300 mb-4 bg-gray-50 rounded-full flex items-center justify-center">
+        <div className="mx-auto h-12 w-12 text-(--clay) mb-4 bg-(--peach) rounded-full flex items-center justify-center">
             <Icon className="h-6 w-6" />
         </div>
       )}

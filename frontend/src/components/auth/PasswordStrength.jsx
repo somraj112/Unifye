@@ -7,15 +7,15 @@ const SEGMENT_COLORS = [
   'bg-red-400',
   'bg-amber-400',
   'bg-yellow-500',
-  'bg-emerald-500',
+  'bg-(--pine)',
 ];
 
 const TEXT_COLORS = [
   'text-gray-400',
-  'text-red-500',
-  'text-amber-600',
-  'text-yellow-600',
-  'text-emerald-600',
+  'text-red-700',
+  'text-amber-800',
+  'text-yellow-800',
+  'text-(--pine)',
 ];
 
 const scorePassword = (password = '') => {

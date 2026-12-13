@@ -40,7 +40,7 @@ const AuthField = ({
           } ${showPasswordToggle ? 'pr-12' : 'pr-4'} ${
             error
               ? 'border-red-300 focus:border-red-400 focus:ring-red-100'
-              : 'border-gray-200 focus:border-[#FF4D4D] focus:ring-[#FF4D4D]/10'
+              : 'border-gray-200 focus:border-(--pine) focus:ring-(--pine)/15'
           }`}
           {...props}
         />
@@ -51,7 +51,7 @@ const AuthField = ({
             onClick={onTogglePassword}
             aria-label={showPassword ? 'Hide password' : 'Show password'}
             aria-pressed={showPassword}
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-[#FF4D4D]/40"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-(--pine)"
           >
             {showPassword ? (
               <EyeOff className="h-[18px] w-[18px]" />

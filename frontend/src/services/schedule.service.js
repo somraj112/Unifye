@@ -1,11 +1,11 @@
 import api from './api';
 
 const scheduleService = {
-  getSchedule: async (date) => {
+  getSchedule: async (date, { signal } = {}) => {
     // API expects optional date query, but user requirement says get all events
     // We will stick to the existing pattern but support date filtering if needed later
     const query = date ? `?date=${date}` : '';
-    const response = await api.get(`/schedule${query}`);
+    const response = await api.get(`/schedule${query}`, { signal });
     return response.data;
   },
 

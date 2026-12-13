@@ -1,12 +1,6 @@
 @import "tailwindcss";
 
-/* ------------------------------------------------------------------
-   Unifye landing page
-   All styles below are scoped to `.landing-root` so the authenticated
-   application is completely unaffected by the marketing site.
-------------------------------------------------------------------- */
-
-.landing-root {
+:root {
   --forest: #163e36;
   --pine: #24594c;
   --ivory: #fcf9f1;
@@ -17,6 +11,36 @@
   --muted: #586b63;
   --line: #d6dfd6;
   --trail: #cd7659;
+}
+
+/* Keep the existing neutral scale consistent across cards, forms and portals. */
+@theme inline {
+  --color-gray-50: #f3f7f3;
+  --color-gray-100: var(--sage);
+  --color-gray-200: var(--line);
+  --color-gray-300: #a6b9af;
+  --color-gray-400: var(--muted);
+  --color-gray-500: var(--copy);
+  --color-gray-600: #38554c;
+  --color-gray-700: #284b40;
+  --color-gray-800: #1d453b;
+  --color-gray-900: var(--forest);
+}
+
+@layer base {
+  body {
+    background: var(--ivory);
+    color: var(--forest);
+    accent-color: var(--forest);
+  }
+
+  :is(button, a, input, textarea, select):focus-visible {
+    outline: 2px solid var(--clay);
+    outline-offset: 3px;
+  }
+}
+
+.landing-root {
   background: var(--ivory);
   color: var(--forest);
   font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
@@ -52,7 +76,7 @@
   }
 }
 
-.landing-root ::selection {
+::selection {
   background: var(--forest);
   color: var(--ivory);
 }

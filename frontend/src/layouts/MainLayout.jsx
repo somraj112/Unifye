@@ -5,7 +5,7 @@ import Topbar from '../components/Topbar';
 
 const MainLayout = () => {
   return (
-    <div className="min-h-screen bg-[#FBFBFB] flex font-sans text-gray-900">
+    <div className="min-h-screen bg-(--ivory) flex font-sans text-gray-900">
       {/* Sidebar - Hidden on mobile, fixed on desktop */}
       <Sidebar />
 

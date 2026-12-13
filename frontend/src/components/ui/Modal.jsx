@@ -28,7 +28,7 @@ const Modal = ({
         
         {/* Backdrop */}
         <div 
-            className="fixed inset-0 bg-black/30 backdrop-blur-sm transition-opacity" 
+            className="fixed inset-0 bg-(--forest)/35 backdrop-blur-sm transition-opacity"
             onClick={onClose}
             aria-hidden="true"
         />
@@ -42,7 +42,7 @@ const Modal = ({
             </h3>
             <button
               onClick={onClose}
-              className="rounded-full p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus:outline-none transition-colors"
+              className="rounded-full p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-900 transition-colors"
             >
               <X className="h-5 w-5" />
             </button>

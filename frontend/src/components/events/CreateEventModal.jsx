@@ -157,7 +157,7 @@ const CreateEventModal = ({ isOpen, onClose, onCreate, onUpdate, isCreating, ini
                 name="description"
                 value={formData.description}
                 onChange={handleChange}
-                className="w-full rounded-xl border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500 min-h-[100px]"
+                className="w-full rounded-xl border border-gray-300 bg-white shadow-sm focus:border-(--pine) focus:ring-(--pine) min-h-[100px]"
                 placeholder="Details about the event..."
             />
         </div>
@@ -181,14 +181,14 @@ const CreateEventModal = ({ isOpen, onClose, onCreate, onUpdate, isCreating, ini
                     <img src={initialData.imageUrl} alt="Current" className="max-h-48 w-full object-cover opacity-70" />
                     <div className="absolute inset-0 flex items-center justify-center flex-col gap-2 bg-black/20">
                          <span className="text-white text-sm drop-shadow-md font-medium">Current Image</span>
-                         <Button type="button" size="sm" onClick={() => imageInputRef.current?.click()} className="bg-white/90 text-black hover:bg-white text-xs py-1">Change Image</Button>
+                         <Button type="button" size="sm" onClick={() => imageInputRef.current?.click()} variant="secondary" className="text-xs py-1">Change Image</Button>
                     </div>
                 </div>
             ) : (
                 <button 
                     type="button"
                     onClick={() => imageInputRef.current?.click()}
-                    className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-gray-300 rounded-xl hover:bg-gray-50 hover:border-red-500 transition-colors text-gray-500 hover:text-red-500"
+                    className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-gray-300 rounded-xl hover:bg-gray-50 hover:border-(--pine) transition-colors text-gray-500 hover:text-(--pine)"
                 >
                   <ImageIcon size={24} className="mb-2" />
                   <span className="text-sm">Click to upload image</span>

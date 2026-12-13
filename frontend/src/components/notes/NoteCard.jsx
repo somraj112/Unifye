@@ -37,16 +37,16 @@ const NoteCard = ({ note, currentUser, onEdit, onDelete }) => {
   return (
     <Card className="h-full flex flex-col relative overflow-hidden group hover:shadow-lg transition-all duration-200 p-0">
       {/* Colored top bar based on file type */}
-      <div className={`h-1.5 w-full ${isLink ? 'bg-green-500' : isPdf ? 'bg-red-500' : 'bg-blue-500'}`} />
+      <div className={`h-1.5 w-full ${isLink ? 'bg-(--pine)' : isPdf ? 'bg-(--clay)' : 'bg-(--muted)'}`} />
 
       <div className="p-5 flex flex-col flex-1">
         {/* Header row */}
         <div className="flex items-start justify-between mb-4">
           {/* File type icon */}
           <div className={`p-3 rounded-2xl ${
-            isLink ? 'bg-green-50 text-green-600' : 
-            isPdf ? 'bg-red-50 text-red-500' : 
-            'bg-blue-50 text-blue-500'
+            isLink ? 'bg-(--sage) text-(--pine)' :
+            isPdf ? 'bg-(--peach) text-(--clay)' :
+            'bg-(--ivory) text-(--forest)'
           }`}>
             {isLink ? <LinkIcon size={22} /> : isPdf ? <FileText size={22} /> : <Image size={22} />}
           </div>
@@ -57,7 +57,7 @@ const NoteCard = ({ note, currentUser, onEdit, onDelete }) => {
               <button
                 onClick={() => onEdit(note)}
                 title="Edit note"
-                className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-blue-50 transition-colors"
+                className="p-1.5 rounded-lg text-gray-400 hover:text-(--pine) hover:bg-(--sage) transition-colors"
               >
                 <Edit2 size={15} />
               </button>
@@ -114,9 +114,7 @@ const NoteCard = ({ note, currentUser, onEdit, onDelete }) => {
         <div className="flex gap-2 mt-auto pt-3 border-t border-gray-100">
           <button
             onClick={handleView}
-            className={`flex items-center justify-center gap-1.5 flex-1 py-2 px-3 rounded-xl ${
-              isLink ? 'bg-green-600 hover:bg-green-700' : 'bg-gray-900 hover:bg-gray-700'
-            } text-white text-sm font-medium transition-colors`}
+            className="flex items-center justify-center gap-1.5 flex-1 py-2 px-3 rounded-xl bg-(--forest) hover:bg-(--pine) text-white text-sm font-medium transition-colors"
           >
             {isLink ? <ExternalLink size={14} /> : <Eye size={14} />}
             {isLink ? 'Open Link' : 'View'}

@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { Calendar as CalendarIcon, Loader as LoaderIcon, Plus } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Calendar as CalendarIcon, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import scheduleService from '../../services/schedule.service';
 import Button from '../ui/Button';
@@ -7,100 +8,126 @@ import Loader from '../ui/Loader';
 import EmptyState from '../ui/EmptyState';
 import AddScheduleModal from './AddScheduleModal';
 import ScheduleCalendar from './ScheduleCalendar';
-// If Tabs component exists, we can use it, else basic buttons for now as per Events.jsx example
-// import Tabs from '../ui/Tabs'; 
+
+function formatEvents(events, color) {
+  return events.map(event => ({
+    ...event,
+    start: event.start?.dateTime || event.start?.date || event.startDateTime || event.start,
+    end: event.end?.dateTime || event.end?.date || event.endDateTime || event.end,
+    backgroundColor: color,
+    borderColor: color,
+    title: event.summary || event.title,
+  }));
+}
+
+function connectionIssue(data) {
+  if (data?.code === 'GOOGLE_RECONNECT_REQUIRED') {
+    return {
+      title: 'Google Calendar access needed',
+      description: 'Reconnect your calendar to see and manage your events in Unifye.',
+      connectLabel: 'Reconnect Google Calendar',
+    };
+  }
+  // Older servers return the disconnected state as a 403 with a message.
+  if (data?.googleConnected === false || (data?.msg ?? data?.message) === 'Google Calendar not connected') {
+    return {
+      title: 'Google Calendar is not connected',
+      description: 'Connect your Google Calendar to view and manage your schedule.',
+      connectLabel: 'Connect Google Calendar',
+    };
+  }
+  return null;
+}
+
+function requestIssue(error) {
+  if (error.response?.status === 401) {
+    return { title: 'Your session expired', description: 'Log in again to access your schedule.', login: true };
+  }
+  return connectionIssue(error.response?.data);
+}
 
 const SchedulePage = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [issue, setIssue] = useState(null);
   const [scheduleData, setScheduleData] = useState({ personal: [], college: [] });
-  const [activeTab, setActiveTab] = useState('personal'); // 'personal' or 'college'
+  const [activeTab, setActiveTab] = useState('personal');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null);
-  const [isCreating, setIsCreating] = useState(false);
-  const [googleConnected, setGoogleConnected] = useState(true); // Assume true initially
+  const [isSaving, setIsSaving] = useState(false);
+  const [connecting, setConnecting] = useState(false);
 
   useEffect(() => {
-    fetchSchedule();
-  }, []);
+    const controller = new AbortController();
+    const { signal } = controller;
 
-  const fetchSchedule = async () => {
+    async function loadSchedule() {
+      try {
+        const data = await scheduleService.getSchedule(undefined, { signal });
+        if (signal.aborted) return;
+        const connection = connectionIssue(data);
+        if (connection) {
+          setIssue(connection);
+          return;
+        }
+
+        // Google returns an event list. Also support grouped timetable responses.
+        const personal = Array.isArray(data) ? data : data.personal ?? [];
+        const college = Array.isArray(data) ? [] : data.college ?? [];
+        setScheduleData({
+          personal: formatEvents(personal, 'var(--pine)'),
+          college: formatEvents(college, 'var(--clay)'),
+        });
+        setIssue(null);
+      } catch (error) {
+        if (signal.aborted) return;
+        setIssue(requestIssue(error) ?? {
+          title: 'Schedule unavailable',
+          description: error.response?.data?.msg || 'Could not reach the schedule service. Check your connection and try again.',
+        });
+      } finally {
+        if (!signal.aborted) setLoading(false);
+      }
+    }
+
+    loadSchedule();
+    return () => controller.abort();
+  }, [revision]);
+
+  const reloadSchedule = () => {
     setLoading(true);
+    setRevision(current => current + 1);
+  };
+
+  const closeModal = () => {
+    setIsModalOpen(false);
+    setSelectedEvent(null);
+  };
+
+  const saveChange = async (request, successMessage) => {
+    setIsSaving(true);
     try {
-      const data = await scheduleService.getSchedule();
-      
-      // Parse dates for FullCalendar
-      const formatEvents = (events, color) => 
-        (events || []).map(e => ({
-          ...e,
-          start: e.start?.dateTime || e.start?.date || e.startDateTime || e.start, // Handle various date formats potentially coming from GCal or DB
-          end: e.end?.dateTime || e.end?.date || e.endDateTime || e.end,
-          backgroundColor: color,
-          borderColor: color,
-          title: e.summary || e.title // GCal uses 'summary'
-        }));
-
-      const eventsList = Array.isArray(data) ? data : data.personal || [];
-      const collegeList = Array.isArray(data) ? [] : data.college || [];
-
-      setScheduleData({
-        personal: formatEvents(eventsList, '#3B82F6'), // Blue
-        college: formatEvents(collegeList, '#F97316')   // Orange
-      });
-      setGoogleConnected(true);
+      await request();
+      toast.success(successMessage);
+      closeModal();
+      reloadSchedule();
     } catch (error) {
-      console.error("Failed to fetch schedule", error);
-      if (error.response?.data?.message === 'Google Calendar not connected' || error.message?.includes('Google Calendar not connected') || error.response?.status === 403) { // Adjust condition based on actual API error
-         setGoogleConnected(false);
+      const problem = requestIssue(error);
+      if (problem) {
+        closeModal();
+        setIssue(problem);
       } else {
-         toast.error("Failed to load schedule");
+        toast.error(error.response?.data?.msg || 'Could not save the schedule change. Try again.');
       }
     } finally {
-      setLoading(false);
+      setIsSaving(false);
     }
   };
 
-  const handleCreateSchedule = async (data) => {
-    setIsCreating(true);
-    try {
-      await scheduleService.createSchedule(data);
-      toast.success("Schedule added successfully!");
-      setIsModalOpen(false);
-      fetchSchedule(); // Refresh data
-    } catch (error) {
-      console.error(error);
-      toast.error("Failed to add schedule");
-    } finally {
-      setIsCreating(false);
-    }
-  };
-
-  const handleUpdateSchedule = async (id, data) => {
-    setIsCreating(true);
-    try {
-      await scheduleService.updateSchedule(id, data);
-      toast.success("Schedule updated successfully!");
-      setIsModalOpen(false);
-      setSelectedEvent(null);
-      fetchSchedule(); // Refresh data
-    } catch (error) {
-      console.error(error);
-      toast.error("Failed to update schedule");
-    } finally {
-      setIsCreating(false);
-    }
-  };
-
-  const handleDeleteSchedule = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this event?")) return;
-    try {
-      await scheduleService.deleteSchedule(id);
-      toast.success("Schedule deleted successfully!");
-      setIsModalOpen(false);
-      setSelectedEvent(null);
-      fetchSchedule(); // Refresh data
-    } catch (error) {
-      console.error(error);
-      toast.error("Failed to delete schedule");
+  const handleDeleteSchedule = (id) => {
+    if (window.confirm('Are you sure you want to delete this event?')) {
+      saveChange(() => scheduleService.deleteSchedule(id), 'Schedule deleted successfully!');
     }
   };
 
@@ -110,19 +137,25 @@ const SchedulePage = () => {
   };
 
   const handleConnectGoogle = async () => {
+    setConnecting(true);
+    if (searchParams.get('error') === 'google_auth_failed') {
+      const params = new URLSearchParams(searchParams);
+      params.delete('error');
+      setSearchParams(params, { replace: true });
+    }
     try {
-        const { url } = await scheduleService.connectGoogle();
-        if (url) {
-            window.location.href = url;
-        } else {
-            toast.error("Failed to get connection URL");
-        }
+      const { url } = await scheduleService.connectGoogle();
+      if (!url) throw new Error('Missing connection URL');
+      window.location.assign(url);
     } catch (error) {
-        toast.error("Error initiating Google connection");
+      setConnecting(false);
+      setIssue(requestIssue(error) ?? {
+        title: 'Unable to connect Google Calendar',
+        description: error.response?.data?.msg || 'Check your connection and try again.',
+        connectLabel: 'Try again',
+      });
     }
   };
-
-  const currentEvents = activeTab === 'personal' ? scheduleData.personal : scheduleData.college;
 
   if (loading) {
     return (
@@ -132,20 +165,27 @@ const SchedulePage = () => {
     );
   }
 
-  if (!googleConnected) {
-     return (
-        <div className="h-[calc(100vh-100px)] flex flex-col items-center justify-center space-y-4">
-            <EmptyState 
-                title="Google Calendar Not Connected"
-                description="Connect your Google Calendar to view and manage your schedule."
-                icon={CalendarIcon}
-            />
-            <Button onClick={handleConnectGoogle} className="mt-4">
-                Connect Google Calendar
-            </Button>
-        </div>
-     );
+  if (issue) {
+    const consentFailed = issue.connectLabel && searchParams.get('error') === 'google_auth_failed';
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center">
+        <EmptyState
+          title={issue.title}
+          description={consentFailed ? 'Google Calendar access was not granted. Try connecting again.' : issue.description}
+          icon={CalendarIcon}
+        />
+        {issue.login ? (
+          <Link className="font-semibold text-(--clay) underline" to="/login">Log in</Link>
+        ) : issue.connectLabel ? (
+          <Button onClick={handleConnectGoogle} isLoading={connecting}>{issue.connectLabel}</Button>
+        ) : (
+          <Button onClick={reloadSchedule}>Try again</Button>
+        )}
+      </div>
+    );
   }
+
+  const currentEvents = scheduleData[activeTab];
 
   return (
     <div className="max-w-7xl mx-auto py-6 px-4 space-y-6">
@@ -163,7 +203,7 @@ const SchedulePage = () => {
                     onClick={() => setActiveTab('personal')}
                     className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all ${
                         activeTab === 'personal' 
-                        ? 'bg-white text-gray-900 shadow-sm' 
+                        ? 'bg-(--forest) text-white shadow-sm'
                         : 'text-gray-500 hover:text-gray-700'
                     }`}
                 >
@@ -173,7 +213,7 @@ const SchedulePage = () => {
                     onClick={() => setActiveTab('college')}
                     className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all ${
                         activeTab === 'college' 
-                        ? 'bg-white text-gray-900 shadow-sm' 
+                        ? 'bg-(--forest) text-white shadow-sm'
                         : 'text-gray-500 hover:text-gray-700'
                     }`}
                 >
@@ -191,14 +231,11 @@ const SchedulePage = () => {
 
       <AddScheduleModal
         isOpen={isModalOpen}
-        onClose={() => {
-          setIsModalOpen(false);
-          setSelectedEvent(null);
-        }}
-        onCreate={handleCreateSchedule}
-        onUpdate={handleUpdateSchedule}
+        onClose={closeModal}
+        onCreate={data => saveChange(() => scheduleService.createSchedule(data), 'Schedule added successfully!')}
+        onUpdate={(id, data) => saveChange(() => scheduleService.updateSchedule(id, data), 'Schedule updated successfully!')}
         onDelete={handleDeleteSchedule}
-        isCreating={isCreating}
+        isCreating={isSaving}
         initialData={selectedEvent}
       />
     </div>

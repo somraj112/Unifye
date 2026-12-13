@@ -10,7 +10,7 @@ const Loader = ({ className = '', size = 'md' }) => {
   return (
     <div className={`flex justify-center items-center ${className}`}>
         <div
-            className={`animate-spin rounded-full border-t-[#FF4D4D] border-gray-200 ${sizes[size]}`}
+            className={`animate-spin rounded-full border-t-(--clay) border-gray-200 ${sizes[size]}`}
             role="status"
         >
             <span className="sr-only">Loading...</span>
