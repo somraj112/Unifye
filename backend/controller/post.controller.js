@@ -75,11 +75,10 @@ exports.createPost = async (req, res) => {
   }
 };
 
-exports.getPosts = async (req, res) => {
+exports.getPosts = async (_req, res) => {
   try {
-    const posts = await Post.find({
-      collegeId: req.user.collegeId,
-    })
+    const posts = await Post.find()
+      .select("-collegeId")
       .populate("authorId", "name avatarUrl department year")
       .sort({ createdAt: -1 });
 
@@ -114,10 +113,6 @@ exports.toggleLikePost = async (req, res) => {
 
     if (!post) {
       return res.status(404).json({ msg: "Post not found" });
-    }
-
-    if (post.collegeId !== req.user.collegeId) {
-      return res.status(403).json({ msg: "Access denied" });
     }
 
     const isLiked = post.likes.includes(userId);

@@ -90,14 +90,13 @@ exports.getItems = async (req, res) => {
   try {
     const { category, status } = req.query;
 
-    const query = {
-      collegeId: req.user.collegeId,
-    };
+    const query = {};
 
     if (category) query.category = category;
     if (status) query.status = status;
 
     const items = await MarketItem.find(query)
+      .select("-collegeId")
       .populate("sellerId", "name department year")
       .sort({ createdAt: -1 });
 

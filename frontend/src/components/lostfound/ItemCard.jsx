@@ -3,9 +3,13 @@ import { MapPin, Calendar, CheckCircle, Trash2 } from 'lucide-react';
 import Card from '../ui/Card';
 import Badge from '../ui/Badge';
 import Button from '../ui/Button';
+import { useAuth } from '../../context/AuthContext';
 
 const ItemCard = ({ item, onResolve, onDelete }) => {
+  const { user } = useAuth();
   const isLost = item.type === 'lost';
+  const isOwner = user && user._id === (item.postedBy?._id || item.postedBy);
+  const isResolved = item.status === 'resolved';
 
   return (
     <Card noPadding className="h-full flex flex-col group hover:shadow-lg transition-shadow">
@@ -40,37 +44,32 @@ const ItemCard = ({ item, onResolve, onDelete }) => {
         
         <p className="text-sm text-gray-500 mb-4 line-clamp-2">{item.description}</p>
 
-        <div className="mt-auto border-t border-gray-50 pt-4">
-            {item.status === 'resolved' ? (
-                <div className="flex space-x-2">
+        {(isResolved || isOwner) && (
+            <div className="mt-auto border-t border-gray-50 pt-4 flex space-x-2">
+                {isResolved ? (
                     <div className="flex-1 py-2 bg-(--sage) text-(--pine) rounded-lg text-sm font-medium flex items-center justify-center">
                         <CheckCircle size={16} className="mr-2" /> Resolved
                     </div>
-                    <button 
-                        className="h-10 w-10 flex items-center justify-center rounded-lg bg-red-50 text-red-500 hover:bg-red-100 transition-colors shrink-0"
-                        onClick={() => onDelete(item._id || item.id)}
-                    >
-                        <Trash2 size={16} />
-                    </button>
-                </div>
-            ) : (
-                <div className="flex space-x-2">
-                    <Button 
+                ) : (
+                    <Button
                         variant="secondary"
                         className="flex-1 justify-center"
                         onClick={() => onResolve(item._id || item.id)}
                     >
                         Mark as Resolved
                     </Button>
-                    <button 
+                )}
+                {isOwner && (
+                    <button
+                        aria-label="Delete report"
                         className="h-10 w-10 flex items-center justify-center rounded-lg bg-red-50 text-red-500 hover:bg-red-100 transition-colors shrink-0"
                         onClick={() => onDelete(item._id || item.id)}
                     >
                         <Trash2 size={16} />
                     </button>
-                </div>
-            )}
-        </div>
+                )}
+            </div>
+        )}
       </div>
     </Card>
   );

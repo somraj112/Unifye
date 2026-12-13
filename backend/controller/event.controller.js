@@ -67,9 +67,7 @@ exports.getEvents = async (req, res) => {
   try {
     const { type, upcoming } = req.query;
 
-    const query = {
-      collegeId: req.user.collegeId,
-    };
+    const query = {};
 
     if (type) query.type = type;
 
@@ -78,6 +76,7 @@ exports.getEvents = async (req, res) => {
     }
 
     const events = await Event.find(query)
+      .select("-collegeId")
       .populate("createdBy", "name department year")
       .sort({ startDate: 1, startTime: 1 });
 
@@ -94,20 +93,13 @@ exports.getEventById = async (req, res) => {
   try {
     const { eventId } = req.params;
 
-    const event = await Event.findById(eventId).populate(
-      "createdBy",
-      "name department year"
-    );
+    const event = await Event.findById(eventId)
+      .select("-collegeId")
+      .populate("createdBy", "name department year");
 
     if (!event) {
       return res.status(404).json({
         msg: "Event not found",
-      });
-    }
-
-    if (event.collegeId !== req.user.collegeId) {
-      return res.status(403).json({
-        msg: "Access denied",
       });
     }
 

@@ -1,10 +1,14 @@
 import React from 'react';
-import { Trash2, Phone } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import Card from '../ui/Card';
 import Badge from '../ui/Badge';
 import Button from '../ui/Button';
+import { useAuth } from '../../context/AuthContext';
 
 const ProductCard = ({ product, onContact, onDelete }) => {
+  const { user } = useAuth();
+  const isSeller = user && user._id === (product.sellerId?._id || product.sellerId);
+
   return (
     <Card noPadding className="h-full flex flex-col">
       {/* Image Section */}
@@ -38,12 +42,15 @@ const ProductCard = ({ product, onContact, onDelete }) => {
             >
                 Contact
             </Button>
-            <button 
-                className="h-10 w-10 flex items-center justify-center rounded-lg bg-red-50 text-red-500 hover:bg-red-100 transition-colors"
-                onClick={() => onDelete(product._id || product.id)}
-            >
-                <Trash2 size={16} />
-            </button>
+            {isSeller && (
+                <button
+                    aria-label="Delete listing"
+                    className="h-10 w-10 flex items-center justify-center rounded-lg bg-red-50 text-red-500 hover:bg-red-100 transition-colors"
+                    onClick={() => onDelete(product._id || product.id)}
+                >
+                    <Trash2 size={16} />
+                </button>
+            )}
         </div>
       </div>
     </Card>

@@ -15,11 +15,6 @@ exports.addComment = async (req, res) => {
       return res.status(404).json({ msg: "Post not found" });
     }
 
-    // Campus isolation check
-    if (post.collegeId !== req.user.collegeId) {
-      return res.status(403).json({ msg: "Access denied" });
-    }
-
     const comment = await Comment.create({
       content,
       postId,
@@ -43,10 +38,8 @@ exports.getCommentsByPost = async (req, res) => {
   try {
     const { postId } = req.params;
 
-    const comments = await Comment.find({
-      postId,
-      collegeId: req.user.collegeId,
-    })
+    const comments = await Comment.find({ postId })
+      .select("-collegeId")
       .populate("authorId", "name avatarUrl department year")
       .sort({ createdAt: 1 });
 
@@ -68,10 +61,6 @@ exports.toggleLikeComment = async (req, res) => {
 
     if (!comment) {
       return res.status(404).json({ msg: "Comment not found" });
-    }
-
-    if (comment.collegeId !== req.user.collegeId) {
-      return res.status(403).json({ msg: "Access denied" });
     }
 
     const isLiked = comment.likes.includes(userId);

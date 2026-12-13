@@ -92,7 +92,7 @@ exports.getNotes = async (req, res) => {
   try {
     const { subject, semester, tag, search } = req.query;
 
-    const query = { collegeId: req.user.collegeId };
+    const query = {};
 
     if (subject) query.subject = subject;
     if (semester) query.semester = semester;
@@ -106,6 +106,7 @@ exports.getNotes = async (req, res) => {
     }
 
     const notes = await Note.find(query)
+      .select("-collegeId")
       .populate("uploadedBy", "name department year")
       .sort({ createdAt: -1 });
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Heart, MessageCircle, Share2, MoreHorizontal, Trash2, Edit2, Send, X, Check } from 'lucide-react';
 import feedService from '../../services/feed.service';
 import commentService from '../../services/comment.service';
@@ -38,7 +38,7 @@ const PostCard = ({ post, onDelete, onEdit }) => {
         setLiked(!liked);
         setLikeCount(liked ? likeCount - 1 : likeCount + 1);
         await feedService.likePost(post._id || post.id);
-    } catch (error) {
+    } catch {
         // Revert on failure
         setLiked(!liked);
         setLikeCount(liked ? likeCount + 1 : likeCount - 1);
@@ -297,21 +297,20 @@ const PostCard = ({ post, onDelete, onEdit }) => {
                       {comments.map((comment) => (
                           <div key={comment._id} className="flex space-x-3 group pr-2">
                               <div className="h-8 w-8 rounded-full bg-gray-200 flex-shrink-0 flex items-center justify-center text-xs font-bold overflow-hidden">
-                                  {comment.userId?.avatarUrl ? (
-                                      <img src={comment.userId.avatarUrl} alt="avatar" className="w-full h-full object-cover" />
+                                  {comment.authorId?.avatarUrl ? (
+                                      <img src={comment.authorId.avatarUrl} alt="" className="w-full h-full object-cover" />
                                   ) : (
-                                      <span className="text-gray-600">{comment.userId?.name ? comment.userId.name[0] : 'U'}</span>
+                                      <span className="text-gray-600">{comment.authorId?.name?.[0] || 'U'}</span>
                                   )}
                               </div>
                               <div className="flex-1">
                                   <div className="bg-gray-50 rounded-2xl px-3 py-2 inline-block">
-                                      <p className="font-semibold text-xs text-gray-900">{comment.userId?.name || 'User'}</p>
+                                      <p className="font-semibold text-xs text-gray-900">{comment.authorId?.name || 'User'}</p>
                                       <p className="text-sm text-gray-800">{comment.content}</p>
                                   </div>
                                   <div className="flex items-center mt-1 ml-2 space-x-3 text-xs text-gray-500">
                                       <span>{new Date(comment.createdAt).toLocaleDateString()}</span>
-                                      {/* Only show delete option for comment author or post author */}
-                                      {user && (comment.userId?._id === user._id || isAuthor) && (
+                                      {user && (comment.authorId?._id || comment.authorId) === user._id && (
                                           <button 
                                               onClick={() => handleDeleteComment(comment._id)}
                                               className="opacity-0 group-hover:opacity-100 text-red-500 hover:text-red-700 transition-opacity"

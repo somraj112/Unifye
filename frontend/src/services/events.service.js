@@ -2,9 +2,8 @@ import api from './api';
 
 const eventsService = {
   getEvents: async (category = 'all') => {
-    // Determine category filter
-    const query = category !== 'all' && category !== 'All' ? `?category=${category}` : '';
-    const response = await api.get(`/events${query}`);
+    const type = category.toLowerCase() === 'all' ? undefined : category;
+    const response = await api.get('/events', { params: { type } });
     return response.data;
   },
 
@@ -56,7 +55,7 @@ const eventsService = {
     return response.data;
   },
 
-  registerForEvent: async (id) => {
+  registerForEvent: async () => {
     // This isn't implemented in backend yet, keeping placeholder for future
     console.log("Registration logic to be added to backend in future");
     return { success: true };

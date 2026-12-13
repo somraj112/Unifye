@@ -94,14 +94,13 @@ exports.getLostFound = async (req, res) => {
   try {
     const { type, status } = req.query;
 
-    const query = {
-      collegeId: req.user.collegeId,
-    };
+    const query = {};
 
     if (type) query.type = type;
     if (status) query.status = status;
 
     const posts = await LostFound.find(query)
+      .select("-collegeId")
       .populate("postedBy", "name department year")
       .sort({ createdAt: -1 });
 
