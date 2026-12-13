@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import BrandLogo from './BrandLogo';
+import LegalLink from '../LegalLink';
 
 const FEATURE_LINKS = [
   { label: 'Campus Feed', href: '#features' },
@@ -97,13 +98,10 @@ const LandingFooter = () => (
           © {new Date().getFullYear()} Unifye. All rights reserved.
         </p>
 
-        {/* Legal pages are not published yet, so they are listed as plain text
-            rather than linking to pages that do not exist. */}
-        <p className="flex items-center gap-3 text-[13.5px] text-(--muted)">
-          <span title="Coming soon">Terms of Service</span>
-          <span className="h-1 w-1 rounded-full bg-(--line)" />
-          <span title="Coming soon">Privacy Policy</span>
-        </p>
+        <nav aria-label="Legal" className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-[13.5px]">
+          <LegalLink policy="terms" />
+          <LegalLink policy="privacy" />
+        </nav>
       </div>
     </div>
   </footer>

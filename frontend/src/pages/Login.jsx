@@ -4,6 +4,7 @@ import { AlertCircle, ArrowRight, Info, Lock, Mail, ShieldCheck } from 'lucide-r
 import { useAuth } from '../context/AuthContext';
 import AuthLayout from '../components/auth/AuthLayout';
 import AuthField from '../components/auth/AuthField';
+import LegalLink from '../components/LegalLink';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -188,10 +189,11 @@ const Login = () => {
           )}
         </button>
 
-        <p className="flex items-center justify-center gap-2 pt-1 text-xs text-gray-400">
-          <ShieldCheck className="h-4 w-4 text-gray-300" />
-          Your session is encrypted and can be ended any time.
-        </p>
+        <nav aria-label="Legal" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-xl border border-(--line) bg-(--sage) px-3.5 py-3 text-sm">
+          <ShieldCheck aria-hidden="true" className="h-4 w-4 shrink-0 text-(--pine)" />
+          <LegalLink policy="terms" newTab />
+          <LegalLink policy="privacy" newTab />
+        </nav>
       </form>
     </AuthLayout>
   );

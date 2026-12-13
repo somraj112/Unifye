@@ -15,6 +15,7 @@ import AuthLayout from '../components/auth/AuthLayout';
 import AuthField from '../components/auth/AuthField';
 import AuthSelect from '../components/auth/AuthSelect';
 import PasswordStrength from '../components/auth/PasswordStrength';
+import LegalLink from '../components/LegalLink';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -277,15 +278,15 @@ const Signup = () => {
           onBlur={handleBlur}
         />
 
-        <div>
-          <label
-            htmlFor="terms"
-            className="flex cursor-pointer select-none items-start gap-2.5 text-sm text-gray-600"
-          >
+        <div className="rounded-xl border border-(--line) bg-(--sage) p-3.5 text-sm leading-6 text-(--copy)">
+          <div className="flex items-start gap-2.5">
             <input
               id="terms"
               name="terms"
               type="checkbox"
+              required
+              aria-describedby={fieldErrors.terms ? 'signup-policy-links signup-terms-error' : 'signup-policy-links'}
+              aria-invalid={fieldErrors.terms ? true : undefined}
               checked={agreed}
               onChange={(e) => {
                 setAgreed(e.target.checked);
@@ -293,16 +294,23 @@ const Signup = () => {
                   setFieldErrors((prev) => ({ ...prev, terms: '' }));
                 }
               }}
-              className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-(--clay) focus:ring-2 focus:ring-(--clay)/40"
+              className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300 text-(--clay) focus:ring-2 focus:ring-(--clay)/40"
             />
-            <span>
-              I agree to the Terms of Service and Privacy Policy, and to keep Unifye a respectful
-              space for everyone on campus.
-            </span>
-          </label>
-          {fieldErrors.terms && (
-            <p className="mt-1.5 text-[13px] font-medium text-red-600">{fieldErrors.terms}</p>
-          )}
+            <div>
+              <label htmlFor="terms" className="cursor-pointer">
+                I agree to the terms and acknowledge the privacy policy.
+              </label>
+              <div id="signup-policy-links" className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                <LegalLink policy="terms" newTab />
+                <LegalLink policy="privacy" newTab />
+              </div>
+              {fieldErrors.terms && (
+                <p id="signup-terms-error" role="alert" className="mt-1.5 text-[13px] font-medium text-red-600">
+                  {fieldErrors.terms}
+                </p>
+              )}
+            </div>
+          </div>
         </div>
 
         <button
