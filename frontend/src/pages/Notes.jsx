@@ -97,15 +97,15 @@ const Notes = () => {
   };
 
   return (
-    <div className="max-w-6xl mx-auto py-8 px-4">
+    <div className="max-w-6xl mx-auto py-5 md:py-8 lg:px-4">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5 md:mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Notes Hub</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Notes Hub</h1>
           <p className="text-gray-500 mt-1">Access and share study materials</p>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="w-full md:w-64">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div className="min-w-0 w-full sm:w-64">
             <Input
               icon={Search}
               placeholder="Search notes..."
@@ -114,7 +114,7 @@ const Notes = () => {
               className="mb-0"
             />
           </div>
-          <Button icon={Plus} onClick={handleOpenUpload}>Upload</Button>
+          <Button className="shrink-0" icon={Plus} onClick={handleOpenUpload}>Upload</Button>
         </div>
       </div>
 
@@ -124,7 +124,7 @@ const Notes = () => {
           <Loader size="lg" />
         </div>
       ) : notes.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-6">
           {notes.map((note) => (
             <NoteCard
               key={note._id}

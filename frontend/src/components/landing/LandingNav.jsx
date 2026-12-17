@@ -44,8 +44,12 @@ const LandingNav = () => {
   useEffect(() => {
     if (!open) return undefined;
     const previous = document.body.style.overflow;
+    const desktop = window.matchMedia('(min-width: 64rem)');
+    const close = () => setOpen(false);
+    desktop.addEventListener('change', close);
     document.body.style.overflow = 'hidden';
     return () => {
+      desktop.removeEventListener('change', close);
       document.body.style.overflow = previous;
     };
   }, [open]);
@@ -115,8 +119,9 @@ const LandingNav = () => {
 
       {/* Mobile sheet */}
       <div
-        className={`overflow-hidden border-t border-(--line) bg-(--ivory) backdrop-blur-xl transition-all duration-300 lg:hidden ${
-          open ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
+        inert={!open}
+        className={`overflow-y-auto border-t border-(--line) bg-(--ivory) backdrop-blur-xl transition-all duration-300 lg:hidden ${
+          open ? 'max-h-[calc(100dvh-4rem)] opacity-100' : 'max-h-0 opacity-0'
         }`}
       >
         <ul className="mx-auto max-w-7xl px-5 py-4 sm:px-6">

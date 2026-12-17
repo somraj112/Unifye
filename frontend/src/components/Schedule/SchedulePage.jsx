@@ -188,20 +188,20 @@ const SchedulePage = () => {
   const currentEvents = scheduleData[activeTab];
 
   return (
-    <div className="max-w-7xl mx-auto py-6 px-4 space-y-6">
+    <div className="max-w-7xl mx-auto py-5 lg:py-6 lg:px-4 space-y-4 lg:space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
         <div>
            <h1 className="text-2xl font-bold text-gray-900">Schedule</h1>
            <p className="text-gray-500 text-sm mt-1">Manage your academic and personal calendar.</p>
         </div>
         
-        <div className="flex items-center gap-3">
+        <div className="flex w-full flex-wrap gap-3 xl:w-auto">
              {/* Toggle Tabs */}
-            <div className="bg-gray-100 p-1 rounded-lg flex items-center">
+            <div className="bg-gray-100 p-1 rounded-lg grid grid-cols-2 grow xl:grow-0 items-center">
                 <button
                     onClick={() => setActiveTab('personal')}
-                    className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all ${
+                    className={`px-1 sm:px-4 py-2 text-sm font-medium rounded-md transition-all ${
                         activeTab === 'personal' 
                         ? 'bg-(--forest) text-white shadow-sm'
                         : 'text-gray-500 hover:text-gray-700'
@@ -211,7 +211,7 @@ const SchedulePage = () => {
                 </button>
                 <button
                     onClick={() => setActiveTab('college')}
-                    className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all ${
+                    className={`px-1 sm:px-4 py-2 text-sm font-medium rounded-md transition-all ${
                         activeTab === 'college' 
                         ? 'bg-(--forest) text-white shadow-sm'
                         : 'text-gray-500 hover:text-gray-700'
@@ -221,7 +221,7 @@ const SchedulePage = () => {
                 </button>
             </div>
 
-            <Button icon={Plus} onClick={() => setIsModalOpen(true)}>
+            <Button className="grow xl:grow-0" icon={Plus} onClick={() => setIsModalOpen(true)}>
                 Add Schedule
             </Button>
         </div>

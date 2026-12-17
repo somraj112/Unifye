@@ -47,13 +47,14 @@ const ProfileModal = ({ isOpen, onClose }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-(--forest)/40 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
+      <div role="dialog" aria-label="User Profile" aria-modal="true" className="bg-white rounded-2xl w-full max-w-md shadow-xl max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain wrap-anywhere animate-in fade-in zoom-in duration-200">
         
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <h2 className="text-lg font-semibold text-gray-900">User Profile</h2>
           <button 
-            onClick={onClose} 
+            aria-label="Close profile"
+            onClick={onClose}
             className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-colors"
           >
             <X size={20} />
@@ -61,7 +62,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
         </div>
 
         {/* Content */}
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           <div className="flex flex-col items-center">
             {/* Avatar Upload */}
             <div className="relative group cursor-pointer mb-6">
@@ -74,10 +75,11 @@ const ProfileModal = ({ isOpen, onClose }) => {
                   </div>
                 )}
               </div>
-              <label className="absolute inset-0 flex items-center justify-center bg-black/40 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+              <label className="absolute bottom-0 right-0 flex size-9 items-center justify-center bg-(--forest) text-white rounded-full cursor-pointer md:inset-0 md:size-full md:bg-black/40 md:opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100">
                 <Camera size={24} />
                 <input 
                   type="file" 
+                  aria-label="Choose profile photo"
                   accept="image/*" 
                   className="hidden" 
                   onChange={handleAvatarChange} 
@@ -121,7 +123,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
         </div>
 
         {/* Footer Actions */}
-        <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
+        <div className="px-3 sm:px-6 py-4 bg-gray-50 border-t border-gray-100 flex flex-wrap justify-end gap-2">
           <button
             type="button"
             onClick={onClose}

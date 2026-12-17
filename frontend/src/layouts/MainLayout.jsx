@@ -1,22 +1,23 @@
 import React from 'react';
 import { Outlet } from 'react-router-dom';
-import Sidebar from '../components/Sidebar';
+import Sidebar, { MobileNavigation } from '../components/Sidebar';
 import Topbar from '../components/Topbar';
 
 const MainLayout = () => {
   return (
-    <div className="min-h-screen bg-(--ivory) flex font-sans text-gray-900">
+    <div className="app-layout min-h-dvh bg-(--ivory) flex font-sans text-gray-900">
       {/* Sidebar - Hidden on mobile, fixed on desktop */}
       <Sidebar />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col md:ml-64 transition-all duration-300">
+      <div className="min-w-0 flex-1 flex flex-col md:ml-64">
         <Topbar />
         
         {/* Scrollable Content */}
-        <main className="flex-grow p-6 overflow-y-auto">
+        <main className="min-w-0 flex-grow px-4 wrap-anywhere md:p-6">
           <Outlet />
         </main>
+        <MobileNavigation />
       </div>
     </div>
   );

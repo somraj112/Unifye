@@ -39,13 +39,13 @@ const CreatePost = ({ onPost, isPosting }) => {
 
   return (
     <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 mb-6">
-      <div className="flex space-x-4">
+      <div className="flex space-x-2 sm:space-x-4">
         <div className="flex-shrink-0">
            <div className="h-10 w-10 rounded-full bg-(--peach) flex items-center justify-center font-bold text-(--clay)">
               ME
            </div>
         </div>
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
@@ -70,7 +70,7 @@ const CreatePost = ({ onPost, isPosting }) => {
           )}
 
           <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-50">
-            <div className="flex space-x-2">
+            <div className="flex gap-0 sm:gap-2">
               <input 
                   type="file" 
                   accept="image/*" 
@@ -79,6 +79,7 @@ const CreatePost = ({ onPost, isPosting }) => {
                   onChange={handleFileChange} 
               />
               <button 
+                  aria-label="Attach image"
                   onClick={() => imageInputRef.current?.click()}
                   className="p-2 text-gray-400 hover:text-(--clay) hover:bg-(--peach) rounded-full transition-colors"
                   type="button"
@@ -94,6 +95,7 @@ const CreatePost = ({ onPost, isPosting }) => {
                   onChange={handleFileChange} 
               />
               <button 
+                  aria-label="Attach video"
                   onClick={() => videoInputRef.current?.click()}
                   className="p-2 text-gray-400 hover:text-(--clay) hover:bg-(--peach) rounded-full transition-colors"
                   type="button"
@@ -106,7 +108,7 @@ const CreatePost = ({ onPost, isPosting }) => {
                 disabled={(!content.trim() && !file) || isPosting}
                 isLoading={isPosting}
                 size="sm"
-                className="rounded-full px-6"
+                className="rounded-full px-4 sm:px-6"
             >
               Post
             </Button>

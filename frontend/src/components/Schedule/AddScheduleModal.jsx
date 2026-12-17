@@ -98,7 +98,7 @@ const AddScheduleModal = ({ isOpen, onClose, onCreate, onUpdate, onDelete, isCre
           required
         />
         
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 min-[440px]:grid-cols-2 gap-4">
           <Input
             label="Start Date"
             name="startDate"
@@ -119,7 +119,7 @@ const AddScheduleModal = ({ isOpen, onClose, onCreate, onUpdate, onDelete, isCre
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 min-[440px]:grid-cols-2 gap-4">
             <Input
               label="End Date"
               name="endDate"
@@ -170,18 +170,18 @@ const AddScheduleModal = ({ isOpen, onClose, onCreate, onUpdate, onDelete, isCre
           ) : (
             <div></div>
           )}
-          <div className="flex gap-3">
+          <div className="flex gap-1 sm:gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+              className="px-2 sm:px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
             >
               Cancel
             </button>
             <Button
               type="submit"
               isLoading={isCreating}
-              className="px-6"
+              className="max-sm:px-2 sm:px-6"
             >
               {initialData ? 'Save Changes' : 'Add to Schedule'}
             </Button>

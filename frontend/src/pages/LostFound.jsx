@@ -87,15 +87,15 @@ const LostFound = () => {
   const tabs = ['All', 'Lost', 'Found'];
 
   return (
-    <div className="max-w-6xl mx-auto py-8 px-4">
+    <div className="max-w-6xl mx-auto py-5 md:py-8 lg:px-4">
       {/* Header */}
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">Lost & Found</h1>
+      <div className="flex justify-between items-center mb-5 md:mb-8">
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Lost & Found</h1>
         <Button icon={Plus} onClick={() => setIsModalOpen(true)}>Report</Button>
       </div>
 
       {/* Filters */}
-      <div className="mb-8">
+      <div className="mb-5 md:mb-8">
         <Tabs 
             tabs={tabs} 
             activeTab={activeTab} 
@@ -109,7 +109,7 @@ const LostFound = () => {
             <Loader size="lg" />
         </div>
       ) : items.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-6">
             {items.map((item) => (
                 <ItemCard 
                     key={item._id || item.id} 

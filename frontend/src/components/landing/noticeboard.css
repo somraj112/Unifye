@@ -38,16 +38,23 @@
 .notice-details { padding:13px 10px 10px; }
 .notice-details small { color:var(--clay); text-transform:uppercase; font:700 10px ui-monospace,monospace; letter-spacing:.08em; }
 .notice-details h2 { font-size:19px; font-weight:730; letter-spacing:-.035em; }
-.notice-details p { flex-wrap:wrap; gap:4px; font-size:12px; color:var(--muted); }
+.notice-details p { align-items:flex-start; gap:4px; font-size:12px; color:var(--muted); }
+.notice-details p svg { flex-shrink:0; margin-top:2px; }
 .noticeboard button { display:grid; place-items:center; border:1px solid #cec7bb; border-radius:50%; width:36px; height:36px; background:#fffdf8; cursor:pointer; flex-shrink:0; }
 .noticeboard button:hover,.noticeboard button[aria-pressed=true] { background:var(--forest); color:white; }
 .board-controls { font-size:12px; color:var(--copy); }
-.board-controls b { margin-left:7px; font-family:monospace; }
+.board-controls b { margin-left:7px; font-family:monospace; white-space:nowrap; }
 .board-controls div { gap:6px; }
 @media(max-width:780px) {
- .campus-hero-inner { grid-template-columns:1fr; max-width:540px; }
+ .campus-hero-inner { grid-template-columns:minmax(0,1fr); max-width:540px; }
  .campus-hero { padding:105px 20px 36px; }
  .campus-intro h1 { font-size:clamp(54px,11vw,78px); }
+}
+@media(max-width:359px) {
+ .noticeboard { padding-inline:12px; }
+ .notice-details { padding-inline:6px; }
+ .notice-details h2 { font-size:17px; }
+ .board-controls b { margin-left:2px; }
 }
 
 .board-controls .next-notice {

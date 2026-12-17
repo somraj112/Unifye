@@ -42,7 +42,7 @@ const ReportItemModal = ({ isOpen, onClose, onReport, isReporting }) => {
     <Modal isOpen={isOpen} onClose={onClose} title="Report Item">
       <form onSubmit={handleSubmit} className="space-y-4">
         
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 min-[440px]:grid-cols-2 gap-4">
             <Select 
                 label="Type" 
                 name="type"

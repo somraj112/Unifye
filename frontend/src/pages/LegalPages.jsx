@@ -25,7 +25,7 @@ function PolicyPage({ title, relatedPolicy, children }) {
       </header>
 
       <main className="mx-auto max-w-4xl px-5 py-10 sm:px-8 sm:py-16">
-        <article className="rounded-2xl border border-(--line) bg-white p-6 sm:p-10 lg:p-12">
+        <article className="rounded-2xl border border-(--line) bg-white wrap-anywhere p-4 sm:p-10 lg:p-12">
           <h1 ref={heading} tabIndex={-1} className="text-3xl font-extrabold tracking-tight text-(--forest) sm:text-5xl">
             {title}
           </h1>

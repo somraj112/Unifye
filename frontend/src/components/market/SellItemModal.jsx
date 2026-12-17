@@ -52,7 +52,7 @@ const SellItemModal = ({ isOpen, onClose, onSell, isListing }) => {
             required
         />
         
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 min-[440px]:grid-cols-2 gap-4">
             <Input 
                 label="Price (₹)" 
                 name="price" 

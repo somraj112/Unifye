@@ -114,7 +114,7 @@ const CreateEventModal = ({ isOpen, onClose, onCreate, onUpdate, isCreating, ini
             required
         />
         
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 min-[440px]:grid-cols-2 gap-4">
             <Select 
                 label="Category" 
                 name="category"
@@ -132,7 +132,7 @@ const CreateEventModal = ({ isOpen, onClose, onCreate, onUpdate, isCreating, ini
             />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 min-[440px]:grid-cols-2 gap-4">
             <Input 
                 label="Time" 
                 name="time" 

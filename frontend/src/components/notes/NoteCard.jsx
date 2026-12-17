@@ -35,7 +35,7 @@ const NoteCard = ({ note, currentUser, onEdit, onDelete }) => {
   };
 
   return (
-    <Card className="h-full flex flex-col relative overflow-hidden group hover:shadow-lg transition-all duration-200 p-0">
+    <Card noPadding className="h-full flex flex-col relative overflow-hidden group hover:shadow-lg transition-all duration-200">
       {/* Colored top bar based on file type */}
       <div className={`h-1.5 w-full ${isLink ? 'bg-(--pine)' : isPdf ? 'bg-(--clay)' : 'bg-(--muted)'}`} />
 
@@ -51,20 +51,20 @@ const NoteCard = ({ note, currentUser, onEdit, onDelete }) => {
             {isLink ? <LinkIcon size={22} /> : isPdf ? <FileText size={22} /> : <Image size={22} />}
           </div>
 
-          {/* Owner actions — only visible on hover */}
+          {/* Owner actions */}
           {isOwner && (
-            <div className="flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="flex gap-1.5 md:pointer-fine:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
               <button
                 onClick={() => onEdit(note)}
                 title="Edit note"
-                className="p-1.5 rounded-lg text-gray-400 hover:text-(--pine) hover:bg-(--sage) transition-colors"
+                className="p-3 md:pointer-fine:p-1.5 rounded-lg text-gray-400 hover:text-(--pine) hover:bg-(--sage) transition-colors"
               >
                 <Edit2 size={15} />
               </button>
               <button
                 onClick={() => onDelete(note._id)}
                 title="Delete note"
-                className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                className="p-3 md:pointer-fine:p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
               >
                 <Trash2 size={15} />
               </button>

@@ -46,7 +46,7 @@ const Feed = () => {
     };
 
   return (
-    <div className="max-w-2xl mx-auto py-8">
+    <div className="max-w-2xl mx-auto py-5 md:py-8">
       <CreatePost onPost={handleCreatePost} isPosting={creatingPost} />
       
       {loading ? (

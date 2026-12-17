@@ -13,7 +13,7 @@ const ComponentsPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   return (
-    <div className="p-8 space-y-8">
+    <div className="py-5 lg:p-8 space-y-8">
       <h1 className="text-3xl font-bold mb-8">UI Components Showcase</h1>
 
       <section className="space-y-4">
@@ -48,7 +48,7 @@ const ComponentsPage = () => {
 
       <section className="space-y-4">
         <h2 className="text-xl font-semibold">Badges</h2>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Badge variant="gray">Gray</Badge>
           <Badge variant="red">Red</Badge>
           <Badge variant="blue">Blue</Badge>

@@ -4,8 +4,19 @@ import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 
-const ScheduleCalendar = ({ events, onEventClick, view = 'timeGridWeek' }) => {
-  
+const phoneWidth = '(width < 40rem)';
+const compactViews = { timeGridWeek: { dayHeaderFormat: { weekday: 'narrow', day: 'numeric' } } };
+
+const ScheduleCalendar = ({ events, onEventClick, view }) => {
+  const [isPhone, setIsPhone] = React.useState(() => window.matchMedia(phoneWidth).matches);
+
+  React.useEffect(() => {
+    const media = window.matchMedia(phoneWidth);
+    const update = () => setIsPhone(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
   const eventDidMount = (info) => {
     info.el.style.borderRadius = '4px';
     info.el.style.border = 'none';
@@ -13,7 +24,7 @@ const ScheduleCalendar = ({ events, onEventClick, view = 'timeGridWeek' }) => {
   };
 
   return (
-    <div className="schedule-calendar-wrapper h-[calc(100vh-200px)] min-h-[500px] bg-white rounded-xl shadow-sm p-4">
+    <div className="schedule-calendar-wrapper h-[calc(100dvh-21rem)] lg:h-[calc(100dvh-200px)] min-h-[420px] bg-white rounded-xl shadow-sm p-2 lg:p-4">
       <style>{`
         .schedule-calendar-wrapper .fc {
           --fc-button-bg-color: var(--forest);
@@ -29,6 +40,27 @@ const ScheduleCalendar = ({ events, onEventClick, view = 'timeGridWeek' }) => {
           --fc-event-bg-color: var(--pine);
           --fc-event-border-color: var(--pine);
           --fc-neutral-text-color: var(--muted);
+        }
+        .schedule-calendar-wrapper { container-type: inline-size; }
+        @container (width < 44rem) {
+          .schedule-calendar-wrapper .fc .fc-toolbar {
+            display: grid;
+            grid-template-columns: auto auto;
+            gap: 0.6rem 0.25rem;
+            margin-bottom: 1rem;
+          }
+          .schedule-calendar-wrapper .fc-toolbar-chunk:nth-child(2) {
+            grid-area: 1 / 1 / 2 / -1;
+            text-align: center;
+          }
+          .schedule-calendar-wrapper .fc-toolbar-chunk:last-child { justify-self: end; }
+          .schedule-calendar-wrapper .fc .fc-button {
+            font-size: clamp(0.75rem, 3.6cqw, 0.875rem);
+            min-height: 2.5rem;
+            padding: 0.25rem 1.6cqw;
+          }
+          .schedule-calendar-wrapper .fc .fc-today-button { margin-left: 1cqw; }
+          .schedule-calendar-wrapper .fc-view-harness { font-size: 0.75rem; }
         }
         .fc-toolbar-title {
             font-size: 1.25rem !important;
@@ -48,7 +80,8 @@ const ScheduleCalendar = ({ events, onEventClick, view = 'timeGridWeek' }) => {
       `}</style>
       <FullCalendar
         plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-        initialView={view}
+        initialView={view ?? (isPhone ? 'timeGridDay' : 'timeGridWeek')}
+        views={isPhone ? compactViews : undefined}
         headerToolbar={{
           left: 'prev,next today',
           center: 'title',

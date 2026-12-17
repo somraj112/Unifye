@@ -131,7 +131,7 @@ const PostCard = ({ post, onDelete, onEdit }) => {
   };
 
   return (
-    <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 mb-4 transition-all hover:shadow-md">
+    <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-gray-100 mb-4 transition-all hover:shadow-md">
       {/* Header */}
       <div className="flex justify-between items-start mb-4 relative">
         <div className="flex items-center space-x-3">
@@ -251,6 +251,8 @@ const PostCard = ({ post, onDelete, onEdit }) => {
       <div className="flex items-center justify-between pt-4 border-t border-gray-50">
         <div className="flex space-x-6">
             <button 
+                aria-label="Like post"
+                aria-pressed={liked}
                 onClick={handleLike}
                 className={`flex items-center space-x-2 text-sm font-medium transition-colors ${liked ? 'text-(--clay)' : 'text-gray-500 hover:text-(--clay)'}`}
             >
@@ -258,6 +260,7 @@ const PostCard = ({ post, onDelete, onEdit }) => {
                 <span>{likeCount}</span>
             </button>
             <button 
+                aria-label="Comments"
                 onClick={toggleComments}
                 className={`flex items-center space-x-2 text-sm font-medium transition-colors ${showComments ? 'text-(--pine)' : 'text-gray-500 hover:text-(--pine)'}`}
             >
@@ -279,7 +282,7 @@ const PostCard = ({ post, onDelete, onEdit }) => {
                       value={newComment}
                       onChange={(e) => setNewComment(e.target.value)}
                       placeholder="Write a comment..."
-                      className="flex-1 bg-gray-50 text-sm rounded-full px-4 py-2 border-transparent focus:bg-white focus:border-(--pine) focus:ring-1 focus:ring-(--pine) outline-none transition-all"
+                      className="min-w-0 flex-1 bg-gray-50 text-base sm:text-sm rounded-full px-4 py-2 border-transparent focus:bg-white focus:border-(--pine) focus:ring-1 focus:ring-(--pine) outline-none transition-all"
                   />
                   <button 
                       type="submit"
@@ -313,7 +316,7 @@ const PostCard = ({ post, onDelete, onEdit }) => {
                                       {user && (comment.authorId?._id || comment.authorId) === user._id && (
                                           <button 
                                               onClick={() => handleDeleteComment(comment._id)}
-                                              className="opacity-0 group-hover:opacity-100 text-red-500 hover:text-red-700 transition-opacity"
+                                              className="py-2 md:pointer-fine:opacity-0 group-hover:opacity-100 focus:opacity-100 text-red-500 hover:text-red-700 transition-opacity"
                                           >
                                               Delete
                                           </button>
