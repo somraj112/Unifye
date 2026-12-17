@@ -27,19 +27,25 @@ exports.createScheduleEvent = async (userId, data) => {
   return res.data;
 };
 
-exports.getScheduleEvents = async (userId) => {
+exports.getScheduleEvents = async (userId, { timeMin, timeMax }) => {
   const auth = await getAuthorizedClient(userId);
   const calendar = google.calendar({ version: "v3", auth });
 
-  const res = await calendar.events.list({
-    calendarId: "primary",
-    timeMin: new Date().toISOString(),
-    maxResults: 50,
-    singleEvents: true,
-    orderBy: "startTime",
-  });
-
-  return res.data.items;
+  const events = [];
+  let pageToken;
+  do {
+    const { data } = await calendar.events.list({
+      calendarId: "primary",
+      timeMin,
+      timeMax,
+      singleEvents: true,
+      orderBy: "startTime",
+      pageToken,
+    });
+    events.push(...(data.items ?? []));
+    pageToken = data.nextPageToken;
+  } while (pageToken);
+  return events;
 };
 
 exports.updateScheduleEvent = async (userId, eventId, data) => {

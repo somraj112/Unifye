@@ -11,6 +11,7 @@ From `frontend/`, run `npm ci` and then `npm run dev`. Open [localhost:5173](htt
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` | Start Vite with hot reloading. |
+| `npm test` | Run the React regression tests with Vitest and jsdom. |
 | `npm run lint` | Check the frontend with ESLint. |
 | `npm run build` | Create the production bundle in `dist/`. |
 | `npm run preview` | Serve the latest build locally. Allow the preview origin in the API's `FRONTEND_URL` when testing signed-in flows. |

@@ -87,7 +87,24 @@ exports.createSchedule = async (req, res) => {
 
 exports.getSchedule = async (req, res) => {
   try {
-    const events = await getScheduleEvents(req.user._id);
+    const { start, end } = req.query ?? {};
+    // Keep older clients working with a bounded window. Expanding every
+    // occurrence of a repeating event without an end date can run forever.
+    const day = 86_400_000;
+    const now = Date.now();
+    let from = now - 31 * day;
+    let to = now + 31 * day;
+    if (start !== undefined || end !== undefined) {
+      from = typeof start === "string" ? Date.parse(start) : NaN;
+      to = typeof end === "string" ? Date.parse(end) : NaN;
+      if (!(from < to) || to - from > 62 * day) {
+        return res.status(400).json({ msg: "Provide start and end dates up to 62 days apart." });
+      }
+    }
+    const events = await getScheduleEvents(req.user._id, {
+      timeMin: new Date(from).toISOString(),
+      timeMax: new Date(to).toISOString(),
+    });
     res.json(events);
   } catch (error) {
     scheduleError(res, error, "fetch");

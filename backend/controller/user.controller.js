@@ -190,12 +190,11 @@ exports.searchUser = async (req, res) => {
 
 exports.logout = async (req, res) => {
   try {
-    res.cookie("token", "", {
+    res.clearCookie("token", {
       path: "/",
-      expires: new Date(0),
       httpOnly: true,
-      sameSite: "none",
-      secure: true,
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+      secure: process.env.NODE_ENV === "production",
     });
 
     res.status(200).json({

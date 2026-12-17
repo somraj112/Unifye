@@ -1,20 +1,56 @@
-import api from './api';
+import api, { setApiToken } from './api';
+
+function clearSession() {
+  setApiToken(null);
+  localStorage.removeItem('token');
+  sessionStorage.removeItem('token');
+}
+
+function saveSession(token, remember) {
+  const target = remember ? localStorage : sessionStorage;
+  const other = remember ? sessionStorage : localStorage;
+  other.removeItem('token');
+  target.setItem('token', token);
+  setApiToken(token);
+}
 
 const authService = {
-  login: async (credentials) => {
-    const response = await api.post('/auth/login', credentials);
-    return response.data;
+  restoreSession() {
+    const saved = localStorage.getItem('token');
+    const temporary = sessionStorage.getItem('token');
+    // Older versions could leave two different account tokens behind.
+    if (saved && temporary && saved !== temporary) {
+      clearSession();
+      return null;
+    }
+    const token = temporary || saved;
+    setApiToken(token);
+    return token;
+  },
+
+  clearSession,
+
+  login: async (credentials, rememberMe) => {
+    const { data } = await api.post('/auth/login', credentials);
+    saveSession(data.token, rememberMe);
+    return data;
   },
 
   register: async (userData) => {
-    const response = await api.post('/auth/signup', userData);
-    return response.data;
+    const { data } = await api.post('/auth/signup', userData);
+    saveSession(data.token, true);
+    return data;
   },
 
   logout: async () => {
-    await api.post('/auth/logout');
-    localStorage.removeItem('token');
-    sessionStorage.removeItem('token');
+    clearSession();
+    // Cookie expiry is best effort. A slow or offline API must never block sign-out.
+    try {
+      await api.post('/auth/logout', null, { timeout: 5000 });
+    } catch {
+      return false;
+    }
+    return true;
   },
 
   getCurrentUser: async () => {

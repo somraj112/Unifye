@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Calendar as CalendarIcon, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -49,22 +49,28 @@ function requestIssue(error) {
 const SchedulePage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [revision, setRevision] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [range, setRange] = useState(null);
   const [issue, setIssue] = useState(null);
-  const [scheduleData, setScheduleData] = useState({ personal: [], college: [] });
+  const [scheduleData, setScheduleData] = useState(null);
   const [activeTab, setActiveTab] = useState('personal');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [connecting, setConnecting] = useState(false);
 
+  const onDatesSet = useCallback(({ start, end }) => {
+    const next = { start: start.toISOString(), end: end.toISOString() };
+    setRange(current => current?.start === next.start && current.end === next.end ? current : next);
+  }, []);
+
   useEffect(() => {
+    if (!range) return;
     const controller = new AbortController();
     const { signal } = controller;
 
     async function loadSchedule() {
       try {
-        const data = await scheduleService.getSchedule(undefined, { signal });
+        const data = await scheduleService.getSchedule(range, { signal });
         if (signal.aborted) return;
         const connection = connectionIssue(data);
         if (connection) {
@@ -76,6 +82,8 @@ const SchedulePage = () => {
         const personal = Array.isArray(data) ? data : data.personal ?? [];
         const college = Array.isArray(data) ? [] : data.college ?? [];
         setScheduleData({
+          range,
+          revision,
           personal: formatEvents(personal, 'var(--pine)'),
           college: formatEvents(college, 'var(--clay)'),
         });
@@ -86,17 +94,15 @@ const SchedulePage = () => {
           title: 'Schedule unavailable',
           description: error.response?.data?.msg || 'Could not reach the schedule service. Check your connection and try again.',
         });
-      } finally {
-        if (!signal.aborted) setLoading(false);
       }
     }
 
     loadSchedule();
     return () => controller.abort();
-  }, [revision]);
+  }, [range, revision]);
 
   const reloadSchedule = () => {
-    setLoading(true);
+    setIssue(null);
     setRevision(current => current + 1);
   };
 
@@ -157,14 +163,6 @@ const SchedulePage = () => {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="h-[calc(100vh-100px)] flex items-center justify-center">
-        <Loader size="lg" />
-      </div>
-    );
-  }
-
   if (issue) {
     const consentFailed = issue.connectLabel && searchParams.get('error') === 'google_auth_failed';
     return (
@@ -185,7 +183,9 @@ const SchedulePage = () => {
     );
   }
 
-  const currentEvents = scheduleData[activeTab];
+  // Keep FullCalendar mounted while loading so it retains the selected date and view.
+  const loading = scheduleData?.range !== range || scheduleData?.revision !== revision;
+  const currentEvents = loading ? [] : scheduleData[activeTab];
 
   return (
     <div className="max-w-7xl mx-auto py-5 lg:py-6 lg:px-4 space-y-4 lg:space-y-6">
@@ -221,13 +221,16 @@ const SchedulePage = () => {
                 </button>
             </div>
 
-            <Button className="grow xl:grow-0" icon={Plus} onClick={() => setIsModalOpen(true)}>
+            <Button className="grow xl:grow-0" disabled={loading} icon={Plus} onClick={() => setIsModalOpen(true)}>
                 Add Schedule
             </Button>
         </div>
       </div>
 
-      <ScheduleCalendar events={currentEvents} onEventClick={handleEventClick} />
+      <div className="relative" aria-busy={loading}>
+        <ScheduleCalendar events={currentEvents} onDatesSet={onDatesSet} onEventClick={handleEventClick} />
+        {loading && <Loader className="absolute inset-x-0 top-1/2 z-10 pointer-events-none" />}
+      </div>
 
       <AddScheduleModal
         isOpen={isModalOpen}

@@ -35,11 +35,12 @@ const Feed = () => {
         setCreatingPost(true);
         try {
             await feedService.createPost(postData);
-            // Refresh posts after create rather than optimistic string to get real IDs & dates
-            await fetchPosts();
+            // The post is saved even if reloading the list later fails.
+            void fetchPosts();
+            return true;
         } catch (error) {
-            console.error("Failed to create post", error);
-            toast.error("Failed to create post");
+            toast.error(error.response?.data?.msg || "Couldn't publish. Your draft is still here.");
+            return false;
         } finally {
             setCreatingPost(false);
         }

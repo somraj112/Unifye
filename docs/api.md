@@ -4,7 +4,7 @@
 
 The local API starts at `http://localhost:5001`. [Express](../backend/index.js) mounts routes directly at the paths below. Replace each `:parameter` with an actual ID or URL-encoded value.
 
-- **Authentication** — All routes outside the public table require a JWT. Send `Authorization: Bearer <token>`. If a `token` cookie is present, middleware checks it first.
+- **Authentication** — All routes outside the public table require a JWT. Send `Authorization: Bearer <token>`. Middleware uses the `token` cookie only when the Authorization header is absent.
 - **Bodies** — Use JSON unless a row says **form**, which means `multipart/form-data`. Let the HTTP client generate the multipart boundary.
 - **Results** — Shared list endpoints return JSON arrays. Creates usually return HTTP 201 with a message and the new record. Edits and deletes usually return 200. Errors generally include `msg`. See the [schema guide](Schema%20design.md) for field constraints.
 - **Ownership** — The server sets the author and college ID. Users may like and comment on shared posts. Only the owner can edit, delete or change the status of a shared record.
@@ -94,12 +94,14 @@ Omit filters to list everything. The API uses exact matches for marketplace cate
 | Method | Path | Input and result |
 | --- | --- | --- |
 | GET | `/schedule/connect` | Returns `{ url }`. Open it in the browser to authorize Calendar. |
-| GET | `/schedule` | Returns up to 50 Google events in start order or a connection state object. |
+| GET | `/schedule` | Returns all events overlapping the requested range in start order or a connection state object. |
 | POST | `/schedule` | Creates an event on the primary calendar. Returns `{ msg, event }`. |
 | PUT | `/schedule/:id` | Updates the Google event identified by its Calendar ID. |
 | DELETE | `/schedule/:id` | Deletes the event from the connected Google Calendar. |
 
-Use a Calendar event ID here. Campus event IDs from `/events` belong to MongoDB. The following is an example create payload. Use future timestamps when testing so the item appears in the upcoming list.
+Pass `start` and `end` together as ISO timestamps. The end is exclusive. A request can span up to 62 days. Omitting both parameters requests the 31 days before and after the current time. The API follows Google's page tokens for each range.
+
+Use a Calendar event ID here. Campus event IDs from `/events` belong to MongoDB. To check a newly created event, navigate to its date in Schedule.
 
 ```json
 {

@@ -85,12 +85,13 @@ Run these from the repository root after installing dependencies.
 
 ```sh
 node --test backend/test/*.test.js
+npm --prefix frontend test
 npm --prefix frontend run lint
 npm --prefix frontend run build
 ```
 
-The [backend tests](backend/test) use mocks to check cross-account visibility, ownership, file replacement and Google authorization recovery. They run without live provider credentials. The frontend build writes to `frontend/dist/`.
+The [backend tests](backend/test) check account selection, shared content, ownership, file replacement, calendar pagination and Google authorization recovery. The [frontend tests](frontend/test) exercise account switching, offline logout, failed post retries and calendar navigation. Both suites use simulated services and run without live credentials. The frontend build writes to `frontend/dist/`.
 
 ## Current limits
 
-The event registration and marketplace contact buttons are placeholders. The College Schedule tab has no timetable source yet. The app currently reads up to 50 upcoming or ongoing events from the user's primary Google Calendar.
+The event registration and marketplace contact buttons are placeholders. The College Schedule tab has no timetable source yet.

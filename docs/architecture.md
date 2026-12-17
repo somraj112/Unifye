@@ -30,9 +30,9 @@ flowchart LR
 ## Session lifecycle
 
 1. [Signup and login](../backend/controller/user.controller.js) use bcrypt for passwords. A successful request returns a user and a 30-day JWT. The server also sets an HTTP-only `token` cookie.
-2. [AuthContext](../frontend/src/context/AuthContext.jsx) saves the token in local storage after signup or a remembered login. Other logins use session storage. On reload, it calls `GET /users/me` when a stored token exists.
-3. Axios sends the token in the `Authorization` header. The server checks the cookie first when present, then falls back to a bearer token. Protected routes load the user from MongoDB on each request.
-4. The [route guard](../frontend/src/components/ProtectedRoute.jsx) redirects signed-out visitors to login. An explicit logout clears browser storage through the [auth client](../frontend/src/services/auth.service.js), requests cookie expiry and returns to the landing page. There is no server-side JWT revocation list.
+2. The [auth client](../frontend/src/services/auth.service.js) stores a single token in local storage for signup or a remembered login and in session storage for a temporary login. If the two stores disagree at startup, the app asks the student to sign in again.
+3. [AuthContext](../frontend/src/context/AuthContext.jsx) restores the account with `GET /users/me`. Axios uses the active tab's token. A change to the remembered account in another tab signs the old remembered session out. The server uses the cookie only when the Authorization header is absent.
+4. Logout immediately clears the local login and the [route guard](../frontend/src/components/ProtectedRoute.jsx) returns to the landing page. Cookie expiry requires a successful server request. There is no server-side JWT revocation list.
 
 ## Shared content
 
@@ -94,7 +94,7 @@ sequenceDiagram
 ```
 
 - [Google authorization](../backend/services/googleAuth.service.js) creates an OAuth client per request. Refreshed credentials are saved against the original record's ID and update timestamp so a newer connection takes precedence.
-- [Calendar operations](../backend/services/schedule.service.js) request up to 50 events from now, expand recurring events and order them by start time. Writes use `Asia/Kolkata`. The [form](../frontend/src/components/Schedule/AddScheduleModal.jsx) converts local input to ISO timestamps.
+- [Calendar operations](../backend/services/schedule.service.js) fetch every page for the visible day, week or month, expand recurring events and order them by start time. Navigating to another range cancels the previous browser request. Writes use `Asia/Kolkata`. The [form](../frontend/src/components/Schedule/AddScheduleModal.jsx) converts local input to ISO timestamps.
 - The [schedule controller](../backend/controller/schedule.controller.js) returns a connection prompt on reads when a grant is missing or revoked. Writes fail until the student connects. See [schedule responses](api.md#personal-schedule).
 - The [calendar page](../frontend/src/components/Schedule/SchedulePage.jsx) accepts a grouped response, but the current API returns a single personal event array. The College Schedule tab has no separate data source.
 

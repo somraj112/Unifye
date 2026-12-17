@@ -7,7 +7,7 @@ import interactionPlugin from '@fullcalendar/interaction';
 const phoneWidth = '(width < 40rem)';
 const compactViews = { timeGridWeek: { dayHeaderFormat: { weekday: 'narrow', day: 'numeric' } } };
 
-const ScheduleCalendar = ({ events, onEventClick, view }) => {
+const ScheduleCalendar = ({ events, onEventClick, onDatesSet, view }) => {
   const [isPhone, setIsPhone] = React.useState(() => window.matchMedia(phoneWidth).matches);
 
   React.useEffect(() => {
@@ -87,7 +87,8 @@ const ScheduleCalendar = ({ events, onEventClick, view }) => {
           center: 'title',
           right: 'dayGridMonth,timeGridWeek,timeGridDay'
         }}
-        events={events} // Pass events directly
+        datesSet={onDatesSet}
+        events={events}
         editable={false}
         selectable={false}
         selectMirror={true}
