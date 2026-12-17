@@ -1,0 +1,103 @@
+# Unifye architecture
+
+[Project overview](../README.md) · [Schema design](Schema%20design.md) · [API](api.md) · [Setup](setup.md)
+
+Unifye runs as a React single-page application and an Express API. MongoDB holds account data and shared content. Cloudinary stores uploaded files. Google Calendar holds personal schedule events.
+
+```mermaid
+flowchart LR
+    Student[Student browser] --> Web[React and React Router]
+    Web -->|Axios requests| API[Express API]
+    API -->|Mongoose| DB[(MongoDB)]
+    API -->|Uploads| Media[Cloudinary]
+    Web -->|Media URLs| Media
+    Web -->|Consent| Auth[Google OAuth]
+    Auth -->|Browser redirect| API
+    API -->|Calendar service| Cal[Google Calendar]
+```
+
+## Where a request goes
+
+| Layer | Responsibility | Entry point |
+| --- | --- | --- |
+| Browser | Mount the app, restore the session and choose a page | [main.jsx](../frontend/src/main.jsx), [App.jsx](../frontend/src/App.jsx) |
+| Client services | Build requests, encode forms and attach the session token | [services/api.js](../frontend/src/services/api.js), [feature clients](../frontend/src/services) |
+| HTTP | Configure request parsing, cookies, logging, allowed origins and route prefixes | [backend/index.js](../backend/index.js), [routes](../backend/routes) |
+| Identity | Verify the JWT and load the current user into `req.user` | [auth.middleware.js](../backend/middleware/auth.middleware.js) |
+| Application logic | Validate inputs, check ownership and shape responses | [controllers](../backend/controller) |
+| Storage and integrations | Define MongoDB documents, configure uploads and call Google | [models](../backend/models), [config](../backend/config), [services](../backend/services) |
+
+## Session lifecycle
+
+1. [Signup and login](../backend/controller/user.controller.js) use bcrypt for passwords. A successful request returns a user and a 30-day JWT. The server also sets an HTTP-only `token` cookie.
+2. [AuthContext](../frontend/src/context/AuthContext.jsx) saves the token in local storage after signup or a remembered login. Other logins use session storage. On reload, it calls `GET /users/me` when a stored token exists.
+3. Axios sends the token in the `Authorization` header. The server checks the cookie first when present, then falls back to a bearer token. Protected routes load the user from MongoDB on each request.
+4. The [route guard](../frontend/src/components/ProtectedRoute.jsx) redirects signed-out visitors to login. An explicit logout clears browser storage through the [auth client](../frontend/src/services/auth.service.js), requests cookie expiry and returns to the landing page. There is no server-side JWT revocation list.
+
+## Shared content
+
+All signed-in users can browse posts, comments, notes, events, listings and lost/found reports. Controllers copy `collegeId` from the author when creating records. Shared list queries omit that field from their responses and do not filter by it. **User search** still restricts matches to the caller's `collegeId`.
+
+A student can comment on or like another person's post. Edits and deletes use the owner reference on the target record. The seller controls a listing's status and the reporter controls a lost/found report's status.
+
+### Example — loading the feed
+
+```mermaid
+sequenceDiagram
+    participant Page as Feed page
+    participant API as Express
+    participant DB as MongoDB
+    Page->>API: GET /posts with bearer token
+    API->>DB: Find the authenticated user
+    DB-->>API: User without password
+    API->>DB: Find posts, newest first, and populate authors
+    DB-->>API: Posts and author summaries
+    loop Each post
+        API->>DB: Count comments by postId
+        DB-->>API: Count
+    end
+    API-->>Page: Array of posts with commentCount
+```
+
+The [post controller](../backend/controller/post.controller.js) issues the count queries concurrently. Lists have no pagination, so the number of count queries grows with the feed. The client fetches changes over HTTP. Another open browser needs to fetch again to see a new post.
+
+### Uploads
+
+[Posts](../backend/controller/post.controller.js), [market listings](../backend/controller/market.controller.js) and [lost/found reports](../backend/controller/lostFound.controller.js) use Formidable and temporary files. Profile photos and event covers use Multer with Cloudinary storage. [Notes](../backend/controller/note.controller.js) buffer one file in memory, check its type and stream it to Cloudinary.
+
+MongoDB stores file URLs and, for some models, Cloudinary identifiers. The browser loads those URLs directly. Removing a MongoDB document and deleting an uploaded asset are separate operations. See [media cleanup](Schema%20design.md#media-cleanup) for the current limitations.
+
+## Personal schedule
+
+Campus events live in the `events` collection. Schedule uses the connected account's primary Google Calendar. The two features do not synchronize.
+
+```mermaid
+sequenceDiagram
+    participant UI as Schedule page
+    participant API as Express
+    participant DB as MongoDB
+    participant Google as Google OAuth and Calendar
+    UI->>API: GET /schedule/connect
+    API-->>UI: Consent URL
+    UI->>Google: Open consent page
+    Google-->>UI: Redirect browser with code and state
+    UI->>API: GET /auth/google/callback
+    API->>Google: Exchange authorization code
+    Google-->>API: OAuth credentials
+    API->>DB: Upsert GoogleToken by userId
+    API-->>UI: Redirect to /schedule
+    UI->>API: GET /schedule
+    API->>DB: Look up credentials for req.user
+    API->>Google: List primary calendar events
+    Google-->>API: Calendar events
+    API-->>UI: Event array
+```
+
+- [Google authorization](../backend/services/googleAuth.service.js) creates an OAuth client per request. Refreshed credentials are saved against the original record's ID and update timestamp so a newer connection takes precedence.
+- [Calendar operations](../backend/services/schedule.service.js) request up to 50 events from now, expand recurring events and order them by start time. Writes use `Asia/Kolkata`. The [form](../frontend/src/components/Schedule/AddScheduleModal.jsx) converts local input to ISO timestamps.
+- The [schedule controller](../backend/controller/schedule.controller.js) returns a connection prompt on reads when a grant is missing or revoked. Writes fail until the student connects. See [schedule responses](api.md#personal-schedule).
+- The [calendar page](../frontend/src/components/Schedule/SchedulePage.jsx) accepts a grouped response, but the current API returns a single personal event array. The College Schedule tab has no separate data source.
+
+## Before deploying
+
+Review the Calendar connection flow before exposing it publicly. The current callback uses the user ID supplied in OAuth `state` without verifying a one-time, session-bound value. The token model stores credentials as strings. Treat database exports as sensitive and plan for state verification and token protection. [Deployment notes](setup.md#deployment) cover the existing build targets.
