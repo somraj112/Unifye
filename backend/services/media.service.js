@@ -1,0 +1,54 @@
+const cloudinary = require("../config/cloudinary");
+
+// Current PDFs are stored as images. Older PDFs used raw delivery URLs.
+function storedAsset(public_id, url) {
+  const resource_type = url?.match(/\/(image|video|raw)\/upload\//)?.[1] || "image";
+  return { public_id, resource_type };
+}
+
+async function cleanupAsset({ public_id, resource_type = "image" }) {
+  if (!public_id) return;
+  try {
+    await cloudinary.uploader.destroy(public_id, { resource_type });
+  } catch (error) {
+    // A cleanup failure must never undo a successful save or mask a failed one.
+    console.warn("Cloudinary cleanup failed", { public_id, resource_type, code: error.http_code });
+  }
+}
+
+function isUnconfirmedWrite(error) {
+  return error.name?.startsWith("MongoNetwork") ||
+    error.name === "MongoWriteConcernError" ||
+    error.name === "MongoOperationTimeoutError" ||
+    error.writeConcernError ||
+    error.hasErrorLabel?.("RetryableWriteError");
+}
+
+async function saveWithReplacement(document, replacement, previous) {
+  try {
+    await document.save();
+  } catch (error) {
+    // A lost database acknowledgement can mean the new URL was already committed.
+    if (isUnconfirmedWrite(error)) {
+      console.warn("Unconfirmed media save, retaining both files", { public_id: replacement.public_id });
+    } else if (!previous.some(asset => asset.public_id === replacement.public_id)) {
+      await cleanupAsset(replacement);
+    }
+    throw error;
+  }
+
+  for (const asset of previous) {
+    if (asset.public_id !== replacement.public_id) await cleanupAsset(asset);
+  }
+}
+
+// Multer's Cloudinary storage returns the asset ID as filename and the URL as path.
+async function saveImageChange(document, field, file) {
+  if (!file) return document.save();
+  const previous = storedAsset(document.public_id, document[field]);
+  document[field] = file.path;
+  document.public_id = file.filename;
+  await saveWithReplacement(document, storedAsset(file.filename, file.path), [previous]);
+}
+
+module.exports = { storedAsset, cleanupAsset, saveWithReplacement, saveImageChange };

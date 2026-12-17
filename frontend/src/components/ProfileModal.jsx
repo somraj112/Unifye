@@ -10,6 +10,10 @@ const ProfileModal = ({ isOpen, onClose }) => {
   const [previewUrl, setPreviewUrl] = useState(user?.avatarUrl || '');
   const [loading, setLoading] = useState(false);
 
+  React.useEffect(() => {
+    if (avatarFile) return () => URL.revokeObjectURL(previewUrl);
+  }, [avatarFile, previewUrl]);
+
   if (!isOpen || !user) return null;
 
   const handleAvatarChange = (e) => {

@@ -52,7 +52,7 @@ The tables below omit the common fields above. Field types are strings unless ma
 | `email` | Required, lowercased and unique |
 | `password` | Required bcrypt hash, excluded from queries by default |
 | `collegeId`, `department`, `year` | Required strings. Multiple accounts can have the same college ID. |
-| `avatarUrl`, `bio` | Default to empty strings |
+| `avatarUrl`, `public_id`, `bio` | Avatar URL, Cloudinary identifier and bio. Default to empty strings. |
 
 ### Post and Comment
 
@@ -75,7 +75,7 @@ The [feed query](../backend/controller/post.controller.js) calculates `commentCo
 | `startTime`, `endTime` | Required strings, conventionally `HH:mm` |
 | `type` | Required. One of `Cultural`, `Sports`, `Academic`, `Workshop`, `Other`, `Technical` |
 | `maxParticipants` | Optional number with minimum 1 when supplied |
-| `imageUrl`, `requirements` | Default to empty strings |
+| `imageUrl`, `public_id`, `requirements` | Cover URL, Cloudinary identifier and requirements. Default to empty strings. |
 
 The participant limit is event metadata. There is no registration or attendance collection.
 
@@ -123,4 +123,6 @@ The [authorization service](../backend/services/googleAuth.service.js) updates o
 
 ## Media cleanup
 
-The Post model and embedded note attachments persist Cloudinary IDs. MarketItem stores only URLs, so its delete handler derives identifiers from those URLs. The User, Event and LostFound controllers refer to `public_id`, but those three schemas omit it. Their cleanup paths cannot rely on that field surviving a database reload. A deleted record can therefore leave an uploaded file behind.
+Posts, note attachments, event covers and profile photos store Cloudinary IDs. The [media service](../backend/services/media.service.js) removes the old upload only after the replacement is saved. A rejected save triggers cleanup of the new upload. If the database loses its acknowledgement, both files are retained for review. Cleanup failures are logged and can leave unused files in storage.
+
+Older profile photos and event covers may lack a stored ID. Replacing them records the new ID and leaves the unidentified old file alone. Marketplace and Lost & Found support status changes and deletion only. MarketItem stores URLs and derives identifiers on deletion. LostFound omits `public_id`, so deleting a report can leave its image behind.

@@ -49,6 +49,11 @@ const eventSchema = new mongoose.Schema(
       default: "",
     },
 
+    public_id: {
+      type: String,
+      default: "",
+    },
+
     maxParticipants: {
       type: Number,
       min: 1,

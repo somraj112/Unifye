@@ -3,6 +3,7 @@ const Post = require("../models/Post");
 const formidable = require("formidable");
 const { IncomingForm } = formidable;
 const cloudinary = require("../config/cloudinary");
+const { storedAsset, saveWithReplacement } = require("../services/media.service");
 const fs = require("fs");
 
 exports.createPost = async (req, res) => {
@@ -209,24 +210,25 @@ exports.updatePost = async (req, res) => {
             ? files.image[0]
             : files.image;
 
-          // Delete old image if it exists
-          if (post.public_id) {
-            await cloudinary.uploader.destroy(post.public_id);
+          const previous = storedAsset(post.public_id, post.imageUrl);
+          try {
+            const replacement = await cloudinary.uploader.upload(imageFile.filepath, {
+              folder: "Unify/Posts",
+              resource_type: "auto",
+              overwrite: false,
+            });
+            post.imageUrl = replacement.secure_url;
+            post.public_id = replacement.public_id;
+            await saveWithReplacement(post, replacement, [previous]);
+          } finally {
+            await fs.promises.unlink(imageFile.filepath).catch(error => {
+              console.warn("Temporary post upload cleanup failed", { code: error.code });
+            });
           }
-
-          const uploadedImage = await cloudinary.uploader.upload(
-            imageFile.filepath,
-            { folder: "Unify/Posts", resource_type: "auto" }
-          );
-
-          post.imageUrl = uploadedImage.secure_url;
-          post.public_id = uploadedImage.public_id;
-
-          fs.unlinkSync(imageFile.filepath);
+        } else {
+          await post.save();
         }
 
-        await post.save();
-        
         // Return populated post
         const updatedPost = await Post.findById(postId).populate("authorId", "name avatarUrl department year");
 

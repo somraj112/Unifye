@@ -4,16 +4,19 @@ const jwt = require("jsonwebtoken");
 const multer = require("multer");
 const { CloudinaryStorage } = require("multer-storage-cloudinary");
 const cloudinary = require("../config/cloudinary");
+const { promisify } = require("node:util");
+const { saveImageChange } = require("../services/media.service");
 
 const storage = new CloudinaryStorage({
   cloudinary,
   params: {
     folder: "Unify/Profiles",
+    overwrite: false,
     allowed_formats: ["jpg", "jpeg", "png", "webp"],
   },
 });
 
-const upload = multer({ storage }).single("avatar");
+const receiveImage = promisify(multer({ storage }).single("avatar"));
 
 exports.signup = async (req, res) => {
   try {
@@ -128,47 +131,38 @@ exports.myInfo = async (req, res) => {
   }
 };
 
-exports.updateProfile = (req, res) => {
-  upload(req, res, async (err) => {
-    if (err) {
-      return res.status(400).json({ msg: "File upload error", err: err.message });
+exports.updateProfile = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(400).json({ msg: "User not found" });
     }
 
     try {
-      const user = await User.findById(req.user._id);
-      if (!user) {
-        return res.status(400).json({ msg: "User not found" });
-      }
-
-      if (req.body.bio !== undefined) {
-        user.bio = req.body.bio;
-      }
-
-      if (req.file) {
-        // Remove old avatar from Cloudinary if it exists
-        if (user.public_id) {
-          await cloudinary.uploader.destroy(user.public_id);
-        }
-        user.avatarUrl = req.file.path;
-        user.public_id = req.file.filename;
-      }
-
-      await user.save();
-
-      const userObj = user.toObject();
-      delete userObj.password;
-
-      res.status(200).json({
-        msg: "Profile updated successfully",
-        user: userObj,
-      });
+      await receiveImage(req, res);
     } catch (err) {
-      res.status(400).json({
-        msg: "Error updating profile",
-        err: err.message,
-      });
+      return res.status(400).json({ msg: "File upload error", err: err.message });
     }
-  });
+
+    if (req.body.bio !== undefined) {
+      user.bio = req.body.bio;
+    }
+
+    await saveImageChange(user, "avatarUrl", req.file);
+
+    const userObj = user.toObject();
+    delete userObj.password;
+
+    res.status(200).json({
+      msg: "Profile updated successfully",
+      user: userObj,
+    });
+  } catch (err) {
+    res.status(400).json({
+      msg: "Error updating profile",
+      err: err.message,
+    });
+  }
 };
 
 exports.searchUser = async (req, res) => {

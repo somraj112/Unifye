@@ -89,7 +89,7 @@ npm --prefix frontend run lint
 npm --prefix frontend run build
 ```
 
-The [backend tests](backend/test) use mocks to check cross-account visibility, ownership and Google authorization recovery. They run without live provider credentials. The frontend build writes to `frontend/dist/`.
+The [backend tests](backend/test) use mocks to check cross-account visibility, ownership, file replacement and Google authorization recovery. They run without live provider credentials. The frontend build writes to `frontend/dist/`.
 
 ## Current limits
 

@@ -95,7 +95,7 @@ const Topbar = () => {
         </div>
       </header>
 
-      <ProfileModal isOpen={modalOpen} onClose={() => setModalOpen(false)} />
+      {modalOpen && <ProfileModal isOpen onClose={() => setModalOpen(false)} />}
     </>
   );
 };

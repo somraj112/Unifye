@@ -1,4 +1,6 @@
 const Note = require("../models/Note");
+const { randomUUID } = require("node:crypto");
+const { storedAsset, saveWithReplacement } = require("../services/media.service");
 const multer = require("multer");
 const cloudinary = require("../config/cloudinary");
 const streamifier = require("streamifier");
@@ -9,16 +11,26 @@ const upload = multer({
   limits: { fileSize: 15 * 1024 * 1024 }, // 15MB
 }).single("file");
 
-// Helper: upload a buffer to Cloudinary
-const uploadToCloudinary = (buffer, options) => {
+function uploadAttachment(file) {
+  const options = {
+    folder: "Unify/Notes",
+    resource_type: "image",
+    public_id: randomUUID(),
+    overwrite: false,
+  };
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(options, (err, result) => {
       if (err) return reject(err);
-      resolve(result);
+      resolve({
+        fileUrl: result.secure_url,
+        fileType: file.mimetype === "application/pdf" ? "pdf" : "image",
+        fileName: file.originalname,
+        public_id: result.public_id,
+      });
     });
-    streamifier.createReadStream(buffer).pipe(stream);
+    streamifier.createReadStream(file.buffer).pipe(stream);
   });
-};
+}
 
 exports.uploadNote = (req, res) => {
   upload(req, res, async (err) => {
@@ -38,22 +50,16 @@ exports.uploadNote = (req, res) => {
         return res.status(400).json({ msg: "Either a file or an external link is required" });
       }
 
-      let uploadResult = null;
-      let isPdf = false;
-
+      const attachments = [];
       if (req.file) {
-        isPdf = req.file.mimetype === "application/pdf";
+        const isPdf = req.file.mimetype === "application/pdf";
         const isImage = req.file.mimetype.startsWith("image/");
 
         if (!isPdf && !isImage) {
           return res.status(400).json({ msg: "Only PDF or image files are allowed" });
         }
 
-        uploadResult = await uploadToCloudinary(req.file.buffer, {
-          folder: "Unify/Notes",
-          resource_type: "image", // PDFs are treated as images in Cloudinary for proper headers
-          public_id: `${Date.now()}-${req.file.originalname.replace(/\s+/g, "_")}`,
-        });
+        attachments.push(await uploadAttachment(req.file));
       }
 
       const tagsArray = tags
@@ -65,16 +71,7 @@ exports.uploadNote = (req, res) => {
         subject,
         semester,
         tags: tagsArray,
-        attachments: uploadResult
-          ? [
-              {
-                fileUrl: uploadResult.secure_url,
-                fileType: isPdf ? "pdf" : "image",
-                fileName: req.file.originalname,
-                public_id: uploadResult.public_id,
-              },
-            ]
-          : [],
+        attachments,
         externalLink: externalLink || "",
         uploadedBy: req.user._id,
         collegeId: req.user.collegeId,
@@ -146,14 +143,8 @@ exports.deleteNote = async (req, res) => {
   }
 };
 
-// Use a separate multer instance for updates (file is optional)
-const uploadForUpdate = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 15 * 1024 * 1024 },
-}).single("file");
-
 exports.updateNote = (req, res) => {
-  uploadForUpdate(req, res, async (err) => {
+  upload(req, res, async (err) => {
     if (err) {
       return res.status(400).json({ msg: "File upload error", err: err.message });
     }
@@ -192,31 +183,14 @@ exports.updateNote = (req, res) => {
           return res.status(400).json({ msg: "Only PDF or image files are allowed" });
         }
 
-        // Delete old attachments from Cloudinary
-        for (const attachment of note.attachments) {
-          if (attachment.public_id) {
-            const oldType = attachment.fileType === "pdf" ? "raw" : "image";
-            await cloudinary.uploader.destroy(attachment.public_id, { resource_type: oldType });
-          }
-        }
-
-        const uploadResult = await uploadToCloudinary(req.file.buffer, {
-          folder: "Unify/Notes",
-          resource_type: isPdf ? "image" : "image",
-          public_id: `${Date.now()}-${req.file.originalname.replace(/\s+/g, "_")}`,
-        });
-
-        note.attachments = [
-          {
-            fileUrl: uploadResult.secure_url,
-            fileType: isPdf ? "pdf" : "image",
-            fileName: req.file.originalname,
-            public_id: uploadResult.public_id,
-          },
-        ];
+        const previous = note.attachments.map(a => storedAsset(a.public_id, a.fileUrl));
+        const replacement = await uploadAttachment(req.file);
+        note.attachments = [replacement];
+        await saveWithReplacement(note, replacement, previous);
+      } else {
+        await note.save();
       }
 
-      await note.save();
       return res.status(200).json({ msg: "Note updated successfully", note });
     } catch (err) {
       console.error("Update note error:", err);

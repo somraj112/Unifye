@@ -2,16 +2,20 @@ const Event = require("../models/Event");
 const multer = require("multer");
 const { CloudinaryStorage } = require("multer-storage-cloudinary");
 const cloudinary = require("../config/cloudinary");
+const { promisify } = require("node:util");
+const { cleanupAsset, saveImageChange } = require("../services/media.service");
 
 const storage = new CloudinaryStorage({
   cloudinary,
   params: {
     folder: "Unify/Events",
+    overwrite: false,
     allowed_formats: ["jpg", "jpeg", "png", "webp"],
   },
 });
 
 const upload = multer({ storage }).single("image");
+const receiveImage = promisify(upload);
 
 exports.createEvent = (req, res) => {
   upload(req, res, async (err) => {
@@ -112,53 +116,44 @@ exports.getEventById = async (req, res) => {
   }
 };
 
-exports.updateEvent = (req, res) => {
-  upload(req, res, async (err) => {
-    if (err) {
-      return res.status(400).json({ msg: "File upload error", err: err.message });
+exports.updateEvent = async (req, res) => {
+  try {
+    const { eventId } = req.params;
+    const event = await Event.findById(eventId);
+
+    if (!event) {
+      return res.status(404).json({ msg: "Event not found" });
+    }
+
+    if (event.createdBy.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ msg: "Not authorized to edit this event" });
     }
 
     try {
-      const { eventId } = req.params;
-      const event = await Event.findById(eventId);
-
-      if (!event) {
-        return res.status(404).json({ msg: "Event not found" });
-      }
-
-      if (event.createdBy.toString() !== req.user._id.toString()) {
-        return res.status(403).json({ msg: "Not authorized to edit this event" });
-      }
-
-      const { title, description, startDate, endDate, startTime, endTime, type, location, maxParticipants, requirements } = req.body;
-
-      if (title) event.title = title;
-      if (description) event.description = description;
-      if (startDate) event.startDate = startDate;
-      if (endDate) event.endDate = endDate;
-      if (startTime) event.startTime = startTime;
-      if (endTime) event.endTime = endTime;
-      if (type) event.type = type.trim();
-      if (location) event.location = location;
-      if (maxParticipants !== undefined) event.maxParticipants = maxParticipants;
-      if (requirements !== undefined) event.requirements = requirements;
-
-      if (req.file) {
-        // Delete old image from Cloudinary if it exists
-        if (event.public_id) {
-          await cloudinary.uploader.destroy(event.public_id);
-        }
-        event.imageUrl = req.file.path;
-        event.public_id = req.file.filename;
-      }
-
-      await event.save();
-      return res.status(200).json({ msg: "Event updated successfully", event });
+      await receiveImage(req, res);
     } catch (err) {
-      console.error("Update event error:", err);
-      return res.status(500).json({ msg: "Failed to update event", err: err.message });
+      return res.status(400).json({ msg: "File upload error", err: err.message });
     }
-  });
+
+    const { title, description, startDate, endDate, startTime, endTime, type, location, maxParticipants, requirements } = req.body;
+
+    if (title) event.title = title;
+    if (description) event.description = description;
+    if (startDate) event.startDate = startDate;
+    if (endDate) event.endDate = endDate;
+    if (startTime) event.startTime = startTime;
+    if (endTime) event.endTime = endTime;
+    if (type) event.type = type.trim();
+    if (location) event.location = location;
+    if (maxParticipants !== undefined) event.maxParticipants = maxParticipants;
+    if (requirements !== undefined) event.requirements = requirements;
+
+    await saveImageChange(event, "imageUrl", req.file);
+    return res.status(200).json({ msg: "Event updated successfully", event });
+  } catch (err) {
+    console.error("Update event error:", err);
+    return res.status(500).json({ msg: "Failed to update event", err: err.message });
+  }
 };
 
 exports.deleteEvent = async (req, res) => {
@@ -179,11 +174,8 @@ exports.deleteEvent = async (req, res) => {
       });
     }
 
-    if (event.public_id) {
-      await cloudinary.uploader.destroy(event.public_id);
-    }
-
     await event.deleteOne();
+    await cleanupAsset(event);
 
     res.status(200).json({
       msg: "Event deleted successfully",
