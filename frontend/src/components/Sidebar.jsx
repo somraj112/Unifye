@@ -1,5 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
+import BrandLogo from './BrandLogo';
 import { Home, Calendar, MapPin, BookOpen, ShoppingBag, Search, User } from 'lucide-react';
 
 const Sidebar = () => {
@@ -15,11 +16,8 @@ const Sidebar = () => {
   return (
     <div className="h-screen w-64 bg-(--sage) border-r border-gray-200 flex flex-col fixed left-0 top-0 overflow-y-auto hidden md:flex font-sans">
       {/* Logo */}
-      <div className="p-6 flex items-center space-x-2">
-        <div className="bg-(--forest) text-white p-1 rounded-lg w-8 h-8 flex items-center justify-center font-bold text-lg">
-          U
-        </div>
-        <span className="text-xl font-bold text-gray-900 tracking-tight">Unifye</span>
+      <div className="p-6">
+        <BrandLogo to={null} className="w-32" />
       </div>
 
       {/* Navigation */}

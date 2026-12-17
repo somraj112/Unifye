@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
-import BrandLogo from './BrandLogo';
+import BrandLogo from '../BrandLogo';
 
 const LINKS = [
   { label: 'Home', href: '#home', id: 'home' },
@@ -64,7 +64,7 @@ const LandingNav = () => {
         aria-label="Primary"
         className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-6 lg:h-[72px]"
       >
-        <BrandLogo onClick={handleNavClick} />
+        <BrandLogo className="w-24 min-[360px]:w-30 sm:w-36" onClick={handleNavClick} />
 
         <ul className="hidden items-center gap-1 lg:flex">
           {LINKS.map((link) => {

@@ -1,5 +1,6 @@
 import React from 'react';
 import { BookOpen, CalendarDays, Newspaper, ShoppingBag } from 'lucide-react';
+import BrandLogo from '../BrandLogo';
 
 const FEATURES = [
   {
@@ -24,23 +25,6 @@ const FEATURES = [
   },
 ];
 
-const Brand = ({ inverted = false }) => (
-  <div className="flex items-center gap-2.5">
-    <span
-      className={`flex h-9 w-9 items-center justify-center rounded-xl text-lg font-bold shadow-lg ${
-        inverted ? 'bg-(--ivory) text-(--forest) shadow-black/10' : 'bg-(--forest) text-white shadow-(--forest)/10'
-      }`}
-    >
-      U
-    </span>
-    <span
-      className={`text-xl font-bold tracking-tight ${inverted ? 'text-white' : 'text-gray-900'}`}
-    >
-      Unifye
-    </span>
-  </div>
-);
-
 const BrandPanel = () => (
   <section className="relative hidden overflow-hidden bg-gradient-to-br from-(--pine) via-(--forest) to-(--forest) lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-14">
     {/* Decorative background */}
@@ -59,7 +43,7 @@ const BrandPanel = () => (
     </div>
 
     <div className="relative">
-      <Brand inverted />
+      <BrandLogo to={null} inverted />
     </div>
 
     <div className="relative max-w-lg">
@@ -118,7 +102,7 @@ const AuthLayout = ({ title, subtitle, children, footer }) => (
 
     <main className="flex min-h-screen flex-col px-5 py-8 sm:px-8 lg:px-12 lg:py-12">
       <div className="lg:hidden">
-        <Brand />
+        <BrandLogo to={null} />
       </div>
 
       <div className="mx-auto flex w-full max-w-[26rem] flex-1 flex-col justify-center py-8">

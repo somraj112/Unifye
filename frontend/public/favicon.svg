@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <rect width="64" height="64" rx="16" fill="#163E36" />
-  <path
-    d="M20 21v12.5a12 12 0 0 0 24 0V21"
-    fill="none"
-    stroke="#FFFFFF"
-    stroke-width="6.5"
-    stroke-linecap="round"
-  />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -15 520 520" role="img" aria-label="Unifye">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      path:first-of-type { fill: #FCF9F1; }
+      path:last-of-type { fill: #FF916F; }
+    }
+  </style>
+  <path fill="#163E36" d="M0 143 136 87v202c0 46 27 75 67 75s67-29 67-75v-54l136-83v137c0 116-85 201-203 201S0 405 0 289Z"/>
+  <path fill="#CC4D2B" d="M190 71 473 0l-67 130-136 83 22-79 139-108-157 87Z"/>
 </svg>

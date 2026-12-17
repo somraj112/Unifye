@@ -1,4 +1,5 @@
 import React from 'react';
+import BrandLogo from '../../BrandLogo';
 import {
   Bell,
   BookOpen,
@@ -57,12 +58,7 @@ export const MockSidebar = ({ active = 'feed', className = '' }) => (
   <aside
     className={`hidden w-[170px] shrink-0 flex-col border-r border-gray-100 bg-white p-3 lg:flex ${className}`}
   >
-    <div className="mb-4 flex items-center gap-1.5 px-1">
-      <span className="grid h-6 w-6 place-items-center rounded-lg bg-gradient-to-br from-[#FF8A8A] to-[#FF4D4D] text-[11px] font-bold text-white">
-        U
-      </span>
-      <span className="text-[13px] font-bold tracking-tight text-gray-900">Unifye</span>
-    </div>
+    <BrandLogo to={null} className="mx-1 mb-4 w-20" />
 
     <nav className="flex flex-1 flex-col gap-1">
       {NAV_ITEMS.map((item) => {

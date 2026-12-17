@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import BrandLogo from '../components/landing/BrandLogo';
+import BrandLogo from '../components/BrandLogo';
 import LegalLink from '../components/LegalLink';
 
 const contactEmail = 'somrajnandi@gmail.com';

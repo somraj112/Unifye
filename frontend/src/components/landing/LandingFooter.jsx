@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import BrandLogo from './BrandLogo';
+import BrandLogo from '../BrandLogo';
 import LegalLink from '../LegalLink';
 
 const FEATURE_LINKS = [
