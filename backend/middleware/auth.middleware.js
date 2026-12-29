@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const { createHash } = require("node:crypto");
 const User = require("../models/User");
 
 const authMiddleware = async (req, res, next) => {
@@ -23,6 +24,7 @@ const authMiddleware = async (req, res, next) => {
       });
     }
     req.user = user;
+    req.sessionHash = createHash("sha256").update(token).digest("base64url");
     next();
   } catch (err) {
     return res.status(401).json({

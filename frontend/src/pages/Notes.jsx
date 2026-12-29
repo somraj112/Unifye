@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import useFilteredList from '../hooks/useFilteredList';
 import { Plus, Search } from 'lucide-react';
 import NoteCard from '../components/notes/NoteCard';
 import UploadNoteModal from '../components/notes/UploadNoteModal';
@@ -12,31 +13,11 @@ import toast from 'react-hot-toast';
 
 const Notes = () => {
   const { user: currentUser } = useAuth();
-  const [notes, setNotes] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
+  const { items: notes, loading, filter: searchQuery, setFilter: setSearchQuery, refresh } =
+    useFilteredList(notesService.getNotes, '', 'Failed to fetch notes');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [editNote, setEditNote] = useState(null); // null = upload mode, object = edit mode
-
-  useEffect(() => {
-    fetchNotes();
-  }, [searchQuery]);
-
-  const fetchNotes = async () => {
-    setLoading(true);
-    try {
-      const data = await notesService.getNotes(searchQuery);
-      const notesArray = Array.isArray(data) ? data : (data.notes || []);
-      setNotes(notesArray);
-    } catch (error) {
-      console.error('Failed to fetch notes', error);
-      toast.error('Failed to fetch notes');
-      setNotes([]);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleOpenUpload = () => {
     setEditNote(null);
@@ -59,7 +40,7 @@ const Notes = () => {
       await notesService.uploadNote(noteData);
       toast.success('Note uploaded successfully!');
       handleCloseModal();
-      await fetchNotes();
+      refresh();
     } catch (error) {
       console.error('Failed to upload note', error);
       toast.error(error.response?.data?.msg || 'Failed to upload note');
@@ -74,7 +55,7 @@ const Notes = () => {
       await notesService.updateNote(id, noteData);
       toast.success('Note updated successfully!');
       handleCloseModal();
-      await fetchNotes();
+      refresh();
     } catch (error) {
       console.error('Failed to update note', error);
       toast.error(error.response?.data?.msg || 'Failed to update note');
@@ -88,7 +69,7 @@ const Notes = () => {
       try {
         await notesService.deleteNote(id);
         toast.success('Note deleted');
-        setNotes(notes.filter(n => n._id !== id));
+        refresh();
       } catch (error) {
         console.error('Failed to delete note', error);
         toast.error('Failed to delete note');

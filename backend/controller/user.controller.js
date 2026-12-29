@@ -5,6 +5,7 @@ const multer = require("multer");
 const { CloudinaryStorage } = require("multer-storage-cloudinary");
 const cloudinary = require("../config/cloudinary");
 const { promisify } = require("node:util");
+const { randomUUID } = require("node:crypto");
 const { saveImageChange } = require("../services/media.service");
 
 const storage = new CloudinaryStorage({
@@ -17,6 +18,14 @@ const storage = new CloudinaryStorage({
 });
 
 const receiveImage = promisify(multer({ storage }).single("avatar"));
+
+// Two logins for the same account can occur in the same JWT timestamp second.
+function issueSession(user) {
+  return jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
+    expiresIn: "30d",
+    jwtid: randomUUID(),
+  });
+}
 
 exports.signup = async (req, res) => {
   try {
@@ -44,9 +53,7 @@ exports.signup = async (req, res) => {
       year,
     });
 
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
-      expiresIn: "30d",
-    });
+    const token = issueSession(user);
 
     const userObj = user.toObject();
     delete userObj.password;
@@ -92,9 +99,7 @@ exports.login = async (req, res) => {
       return res.status(400).json({ msg: "Invalid credentials!" });
     }
 
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
-      expiresIn: "30d",
-    });
+    const token = issueSession(user);
 
     const userObj = user.toObject();
     delete userObj.password;

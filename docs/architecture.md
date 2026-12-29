@@ -40,6 +40,8 @@ All signed-in users can browse posts, comments, notes, events, listings and lost
 
 A student can comment on or like another person's post. Edits and deletes use the owner reference on the target record. The seller controls a listing's status and the reporter controls a lost/found report's status.
 
+Notes, Events, Marketplace and Lost & Found share [useFilteredList](../frontend/src/hooks/useFilteredList.js). It cancels superseded requests and displays results only for the current filter. When a save or deletion completes, it refreshes the filter the student is viewing.
+
 ### Example — loading the feed
 
 ```mermaid
@@ -47,19 +49,19 @@ sequenceDiagram
     participant Page as Feed page
     participant API as Express
     participant DB as MongoDB
-    Page->>API: GET /posts with bearer token
+    Page->>API: GET /posts?cursor=&limit=10 with bearer token
     API->>DB: Find the authenticated user
     DB-->>API: User without password
-    API->>DB: Find posts, newest first, and populate authors
+    API->>DB: Fetch up to 11 posts, newest first, and populate authors
     DB-->>API: Posts and author summaries
-    loop Each post
-        API->>DB: Count comments by postId
-        DB-->>API: Count
+    opt Page contains posts
+        API->>DB: Group comment counts by visible post IDs
+        DB-->>API: Counts for the page
     end
-    API-->>Page: Array of posts with commentCount
+    API-->>Page: Posts with commentCount and a nextCursor or null
 ```
 
-The [post controller](../backend/controller/post.controller.js) issues the count queries concurrently. Lists have no pagination, so the number of count queries grows with the feed. The client fetches changes over HTTP. Another open browser needs to fetch again to see a new post.
+The [post controller](../backend/controller/post.controller.js) checks one extra row to decide whether to show **Load more**. The cursor marks the last visible post by creation time and ID. New posts can arrive or the boundary post can be deleted without shifting the next page. Publishing prepends the saved post locally. Other browsers see the post on their next refresh.
 
 ### Uploads
 
@@ -78,14 +80,20 @@ sequenceDiagram
     participant DB as MongoDB
     participant Google as Google OAuth and Calendar
     UI->>API: GET /schedule/connect
-    API-->>UI: Consent URL
+    API->>DB: Store pending state hash, session, user, challenge and expiry
+    API-->>UI: Consent URL and PKCE verifier
+    UI->>UI: Keep verifier in session storage
     UI->>Google: Open consent page
     Google-->>UI: Redirect browser with code and state
     UI->>API: GET /auth/google/callback
-    API->>Google: Exchange authorization code
+    API->>DB: Check state and expiry, stage code once
+    API-->>UI: Redirect to /schedule with one-time ticket in fragment
+    UI->>API: POST /schedule/connect/complete with ticket and verifier
+    API->>DB: Verify session, user, ticket, challenge and expiry, consume attempt
+    API->>Google: Exchange authorization code with verifier
     Google-->>API: OAuth credentials
     API->>DB: Upsert GoogleToken by userId
-    API-->>UI: Redirect to /schedule
+    API-->>UI: Connection confirmed
     UI->>API: GET /schedule
     API->>DB: Look up credentials for req.user
     API->>Google: List primary calendar events
@@ -93,11 +101,11 @@ sequenceDiagram
     API-->>UI: Event array
 ```
 
-- [Google authorization](../backend/services/googleAuth.service.js) creates an OAuth client per request. Refreshed credentials are saved against the original record's ID and update timestamp so a newer connection takes precedence.
+- [Google authorization](../backend/services/googleAuth.service.js) creates an OAuth client per request. Each attempt lasts ten minutes. Only the authenticated completion step can save a grant. Refreshed credentials are saved against the original record's ID and update timestamp so a newer connection takes precedence.
 - [Calendar operations](../backend/services/schedule.service.js) fetch every page for the visible day, week or month, expand recurring events and order them by start time. Navigating to another range cancels the previous browser request. Writes use `Asia/Kolkata`. The [form](../frontend/src/components/Schedule/AddScheduleModal.jsx) converts local input to ISO timestamps.
 - The [schedule controller](../backend/controller/schedule.controller.js) returns a connection prompt on reads when a grant is missing or revoked. Writes fail until the student connects. See [schedule responses](api.md#personal-schedule).
 - The [calendar page](../frontend/src/components/Schedule/SchedulePage.jsx) accepts a grouped response, but the current API returns a single personal event array. The College Schedule tab has no separate data source.
 
 ## Before deploying
 
-Review the Calendar connection flow before exposing it publicly. The current callback uses the user ID supplied in OAuth `state` without verifying a one-time, session-bound value. The token model stores credentials as strings. Treat database exports as sensitive and plan for state verification and token protection. [Deployment notes](setup.md#deployment) cover the existing build targets.
+Deploy the API and frontend together. Keep the callback query out of proxy logs and protect database access and backups. Google credentials are stored as strings. See the [deployment notes](setup.md#deployment) and [Google's OAuth guide](https://developers.google.com/identity/protocols/oauth2/web-server).

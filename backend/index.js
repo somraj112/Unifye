@@ -13,7 +13,10 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
-app.use(morgan("dev"));
+// Google's redirect carries a short-lived authorization code in its query.
+app.use(morgan("dev", {
+  skip: req => /^\/auth\/google\/callback\/?(?:\?|$)/i.test(req.originalUrl),
+}));
 
 app.use(
   cors({

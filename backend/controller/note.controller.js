@@ -94,12 +94,12 @@ exports.getNotes = async (req, res) => {
     if (subject) query.subject = subject;
     if (semester) query.semester = semester;
     if (tag) query.tags = tag;
-    if (search) {
-      query.$or = [
-        { title: { $regex: search, $options: "i" } },
-        { subject: { $regex: search, $options: "i" } },
-        { tags: { $regex: search, $options: "i" } },
-      ];
+    if (typeof search === "string" && search) {
+      // Course names such as C++ and notes tagged [lab] are literal text.
+      const literal = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      query.$or = ["title", "subject", "tags"].map(field => ({
+        [field]: { $regex: literal, $options: "i" },
+      }));
     }
 
     const notes = await Note.find(query)

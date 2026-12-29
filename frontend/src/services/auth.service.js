@@ -1,12 +1,15 @@
 import api, { setApiToken } from './api';
+import { clearCalendarVerifier } from './schedule.service';
 
 function clearSession() {
+  clearCalendarVerifier();
   setApiToken(null);
   localStorage.removeItem('token');
   sessionStorage.removeItem('token');
 }
 
 function saveSession(token, remember) {
+  clearCalendarVerifier();
   const target = remember ? localStorage : sessionStorage;
   const other = remember ? sessionStorage : localStorage;
   other.removeItem('token');

@@ -76,27 +76,59 @@ exports.createPost = async (req, res) => {
   }
 };
 
-exports.getPosts = async (_req, res) => {
+function positiveInteger(value) {
+  return typeof value === "string" && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
+}
+
+exports.getPosts = async (req, res) => {
   try {
-    const posts = await Post.find()
+    const { page = "1", limit = "10", cursor } = req.query ?? {};
+    const useCursor = cursor !== undefined;
+    if (!positiveInteger(page) || !positiveInteger(limit) || (useCursor && req.query.page !== undefined)) {
+      return res.status(400).json({ msg: "Use positive page and limit values. Choose page or cursor." });
+    }
+    const size = Math.min(Number(limit), 50);
+    const skip = (Number(page) - 1) * size;
+    if (!Number.isSafeInteger(skip)) {
+      return res.status(400).json({ msg: "Page is too large." });
+    }
+
+    // The app continues from a stable boundary, even if newer posts were
+    // inserted or deleted. Numbered pages remain available to older clients.
+    const filter = {};
+    if (useCursor && cursor !== "") {
+      const match = typeof cursor === "string" && /^(\d{1,15})\.([a-f0-9]{24})$/.exec(cursor);
+      if (!match) return res.status(400).json({ msg: "Invalid feed cursor." });
+      const createdAt = new Date(Number(match[1]));
+      filter.$or = [
+        { createdAt: { $lt: createdAt } },
+        { createdAt, _id: { $lt: match[2] } },
+      ];
+    }
+    const posts = await Post.find(filter)
       .select("-collegeId")
       .populate("authorId", "name avatarUrl department year")
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(useCursor ? size + 1 : size)
+      .lean();
 
-    const postsWithCounts = await Promise.all(
-      posts.map(async (post) => {
-        const commentCount = await Comment.countDocuments({
-          postId: post._id,
-        });
+    let nextCursor = null;
+    if (posts.length > size) {
+      posts.pop();
+      const last = posts.at(-1);
+      nextCursor = `${last.createdAt.getTime()}.${last._id}`;
+    }
+    if (posts.length) {
+      const counts = await Comment.aggregate([
+        { $match: { postId: { $in: posts.map(post => post._id) } } },
+        { $group: { _id: "$postId", count: { $sum: 1 } } },
+      ]);
+      const byPost = new Map(counts.map(row => [String(row._id), row.count]));
+      for (const post of posts) post.commentCount = byPost.get(String(post._id)) ?? 0;
+    }
 
-        return {
-          ...post.toObject(),
-          commentCount,
-        };
-      })
-    );
-
-    res.status(200).json(postsWithCounts);
+    res.status(200).json(useCursor ? { posts, nextCursor } : posts);
   } catch (err) {
     res.status(500).json({
       msg: "Error fetching posts",

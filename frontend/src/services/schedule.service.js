@@ -1,5 +1,11 @@
 import api from './api';
 
+const verifierKey = 'unifye.calendarVerifier';
+
+export function clearCalendarVerifier() {
+  sessionStorage.removeItem(verifierKey);
+}
+
 const scheduleService = {
   getSchedule: async (range, { signal } = {}) => {
     const response = await api.get('/schedule', { params: range, signal });
@@ -22,8 +28,19 @@ const scheduleService = {
   },
 
   connectGoogle: async () => {
-    const response = await api.get('/schedule/connect');
-    return response.data; // Should return { url: '...' }
+    const { data } = await api.get('/schedule/connect');
+    if (!data.url || !data.codeVerifier) throw new Error('Incomplete Calendar connection');
+    // Only the initiating tab needs this secret. Never put it in a URL.
+    sessionStorage.setItem(verifierKey, data.codeVerifier);
+    return { url: data.url };
+  },
+
+  completeGoogle: async (ticket) => {
+    const codeVerifier = sessionStorage.getItem(verifierKey);
+    clearCalendarVerifier();
+    if (!ticket || !codeVerifier) return false;
+    const { data } = await api.post('/schedule/connect/complete', { ticket, codeVerifier });
+    return data.googleConnected === true;
   },
 
   // Keeping this for backward compatibility if used elsewhere, though req didn't specify strict removal

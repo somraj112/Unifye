@@ -28,7 +28,9 @@ afterEach(() => {
 it('switches between remembered and temporary accounts and sends the displayed account', async () => {
   const { result } = mount();
   for (const [name, remember] of [['A', true], ['B', false], ['C', true]]) {
+    sessionStorage.setItem('unifye.calendarVerifier', 'previous-attempt');
     await act(async () => { await result.current.login({ name }, remember); });
+    expect(sessionStorage.getItem('unifye.calendarVerifier')).toBeNull();
     expect(result.current.user.name).toBe(name);
     expect(localStorage.getItem('token')).toBe(remember ? name : null);
     expect(sessionStorage.getItem('token')).toBe(remember ? null : name);
@@ -75,7 +77,9 @@ it.each([true, false])('logs out immediately even if the server fails (remember 
   let rejectRequest;
   api.defaults.adapter = () => new Promise((_, reject) => { rejectRequest = reject; });
   let pending;
+  sessionStorage.setItem('unifye.calendarVerifier', 'unfinished-attempt');
   act(() => { pending = result.current.logout(); });
+  expect(sessionStorage.getItem('unifye.calendarVerifier')).toBeNull();
   expect(result.current.user).toBeNull();
   expect(result.current.signedOut).toBe(true);
   expect(localStorage.getItem('token')).toBeNull();

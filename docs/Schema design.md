@@ -2,7 +2,7 @@
 
 [Project overview](../README.md) · [Architecture](architecture.md) · [API](api.md)
 
-Unifye defines eight Mongoose models. The diagrams and tables use the model names in [backend/models](../backend/models). Each top-level document has an ObjectId `_id`, timestamps `createdAt` and `updatedAt`, and the default version key `__v`.
+Unifye defines nine [Mongoose models](../backend/models). The eight persistent models use ObjectId keys and timestamps. The temporary CalendarConnection model uses a session digest as its key and an explicit expiry date.
 
 ## Relationships
 
@@ -19,24 +19,26 @@ erDiagram
     User ||--o{ MarketItem : lists
     User ||--o{ LostFound : reports
     User ||--o| GoogleToken : connects
+    User ||--o{ CalendarConnection : starts
 ```
 
 `Attachment` is embedded in a note. Likes are arrays of user IDs on posts and comments. Every other relationship uses an ObjectId reference. MongoDB does not automatically cascade deletes through these references.
 
 ## Collections and indexes
 
-The table lists indexes declared by the models in addition to the standard `_id` index. Each listed field has its own ascending index.
+The table lists indexes declared by the models in addition to the standard `_id` index. Fields have separate ascending indexes unless indicated otherwise.
 
 | Model | Collection | Indexed fields | Owner or account reference |
 | --- | --- | --- | --- |
 | [User](../backend/models/User.js) | `users` | `email` (unique) | The account itself |
-| [Post](../backend/models/Post.js) | `posts` | `collegeId` | `authorId` |
+| [Post](../backend/models/Post.js) | `posts` | `collegeId`, compound `{ createdAt: -1, _id: -1 }` | `authorId` |
 | [Comment](../backend/models/Comment.js) | `comments` | `postId`, `collegeId` | `authorId` |
 | [Event](../backend/models/Event.js) | `events` | `collegeId` | `createdBy` |
 | [Note](../backend/models/Note.js) | `notes` | `tags`, `collegeId` | `uploadedBy` |
 | [MarketItem](../backend/models/MarketItem.js) | `marketitems` | `collegeId` | `sellerId` |
 | [LostFound](../backend/models/LostFound.js) | `lostfounds` | `collegeId` | `postedBy` |
 | [GoogleToken](../backend/models/GoogleToken.js) | `googletokens` | `userId` (unique) | `userId` |
+| [CalendarConnection](../backend/models/CalendarConnection.js) | `calendarconnections` | `stateHash` (unique), `expiresAt` (TTL, 0 seconds) | `userId` |
 
 **Shared fields.** Each of the six shared content models requires its owner reference and a string `collegeId`. The server takes both from the authenticated user. The college ID is metadata on shared records. Only the user search endpoint uses it to limit matches. There is no separate College collection.
 
@@ -110,6 +112,10 @@ The [upload controller](../backend/controller/note.controller.js) accepts **one*
 | `type` | Required, either `lost` or `found` |
 | `status` | `open` by default, or `resolved` |
 | `imageUrl` | Defaults to an empty string |
+
+### CalendarConnection
+
+Each login can have one pending consent. The document stores a digest of the session token as `_id`, the initiating `userId`, a random state's digest in `stateHash`, a PKCE `codeChallenge` and `expiresAt`. A valid callback adds the short-lived Google `code` and `ticketHash`. Both verification steps enforce the ten-minute deadline even if MongoDB has yet to remove an expired record. Completion atomically removes the record before contacting Google.
 
 ### GoogleToken
 

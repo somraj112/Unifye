@@ -1,9 +1,11 @@
 import api from './api';
 
 const lostFoundService = {
-  getItems: async (type = 'all') => { // type: 'lost' | 'found' | 'all'
-    const response = await api.get(`/lost-found?type=${type}`);
-    return response.data;
+  getItems: async (filter = 'all', { signal } = {}) => {
+    const type = filter.toLowerCase() === 'all' ? undefined : filter.toLowerCase();
+    const { data } = await api.get('/lost-found', { params: { type }, signal });
+    const items = Array.isArray(data) ? data : (data.items ?? []);
+    return type ? items.filter(item => item.type === type) : items;
   },
 
   reportItem: async (itemData) => {

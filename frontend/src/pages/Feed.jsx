@@ -1,75 +1,111 @@
-import React, { useState, useEffect } from 'react';
-import CreatePost from '../components/feed/CreatePost';
-import PostCard from '../components/feed/PostCard';
-import Loader from '../components/ui/Loader';
-import EmptyState from '../components/ui/EmptyState';
-import feedService from '../services/feed.service';
+import { useEffect, useState } from 'react';
 import { Newspaper } from 'lucide-react';
 import toast from 'react-hot-toast';
+import CreatePost from '../components/feed/CreatePost';
+import PostCard from '../components/feed/PostCard';
+import Button from '../components/ui/Button';
+import Loader from '../components/ui/Loader';
+import EmptyState from '../components/ui/EmptyState';
+import { useAuth } from '../context/AuthContext';
+import feedService from '../services/feed.service';
+
+const postId = post => post._id || post.id;
+
+function appendPosts(existing, incoming) {
+  const byId = new Map(existing.map(post => [postId(post), post]));
+  for (const post of incoming) {
+    // Keep the latest local edits if a record also appears on the next page.
+    if (!byId.has(postId(post))) byId.set(postId(post), post);
+  }
+  return [...byId.values()];
+}
 
 const Feed = () => {
-    const [posts, setPosts] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [creatingPost, setCreatingPost] = useState(false);
+  const { user } = useAuth();
+  const [posts, setPosts] = useState([]);
+  const [request, setRequest] = useState({ cursor: '' });
+  const [nextCursor, setNextCursor] = useState(null);
+  const [status, setStatus] = useState('loading');
+  const [creatingPost, setCreatingPost] = useState(false);
 
-    useEffect(() => {
-        fetchPosts();
-    }, []);
+  const loadPage = cursor => {
+    setStatus('loading');
+    setRequest({ cursor });
+  };
 
-    const fetchPosts = async () => {
-        setLoading(true);
-        try {
-            const data = await feedService.getPosts();
-            const postsArray = Array.isArray(data) ? data : (data.posts || []);
-            setPosts(postsArray);
-        } catch (error) {
-            console.error("Failed to fetch posts", error);
-            toast.error("Failed to load feed");
-            setPosts([]);
-        } finally {
-            setLoading(false);
-        }
-    };
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
 
-    const handleCreatePost = async (postData) => {
-        setCreatingPost(true);
-        try {
-            await feedService.createPost(postData);
-            // The post is saved even if reloading the list later fails.
-            void fetchPosts();
-            return true;
-        } catch (error) {
-            toast.error(error.response?.data?.msg || "Couldn't publish. Your draft is still here.");
-            return false;
-        } finally {
-            setCreatingPost(false);
-        }
-    };
+    async function fetchPosts() {
+      try {
+        const data = await feedService.getPosts({ cursor: request.cursor, signal });
+        if (signal.aborted) return;
+        const page = Array.isArray(data) ? data : data.posts;
+        if (!Array.isArray(page)) throw new Error("Unexpected feed response");
+        setPosts(current => appendPosts(current, page));
+        setNextCursor(data.nextCursor ?? null);
+        setStatus('ready');
+      } catch {
+        if (!signal.aborted) setStatus('failed');
+      }
+    }
+
+    fetchPosts();
+    return () => controller.abort();
+  }, [request]);
+
+  const handleCreatePost = async postData => {
+    setCreatingPost(true);
+    try {
+      const { post } = await feedService.createPost(postData);
+      if (post) {
+        const created = { ...post, authorId: user };
+        setPosts(current => appendPosts([created], current));
+      } else {
+        // A successful response without the saved record needs a refresh.
+        loadPage('');
+      }
+      return true;
+    } catch (error) {
+      toast.error(error.response?.data?.msg || "Couldn't publish. Your draft is still here.");
+      return false;
+    } finally {
+      setCreatingPost(false);
+    }
+  };
+
+  const handleDelete = id => setPosts(current => current.filter(post => postId(post) !== id));
+  const handleEdit = updated => setPosts(current => current.map(post =>
+    postId(post) === postId(updated) ? { ...post, ...updated } : post
+  ));
 
   return (
     <div className="max-w-2xl mx-auto py-5 md:py-8">
       <CreatePost onPost={handleCreatePost} isPosting={creatingPost} />
-      
-      {loading ? (
-        <div className="py-20">
-            <Loader size="lg" />
+
+      <div className="space-y-6">
+        {posts.map(post => (
+          <PostCard key={postId(post)} post={post} onDelete={handleDelete} onEdit={handleEdit} />
+        ))}
+      </div>
+
+      {status === 'loading' ? (
+        <Loader className="py-6" />
+      ) : status === 'failed' ? (
+        <div className="py-4 text-center">
+          <p role="alert" className="mb-3 text-sm text-gray-600">Couldn’t load posts.</p>
+          <Button variant="secondary" onClick={() => loadPage(request.cursor)}>Try again</Button>
         </div>
-      ) : posts.length > 0 ? (
-        <div className="space-y-6">
-            {posts.map((post) => (
-                <PostCard 
-                    key={post._id || post.id} 
-                    post={post} 
-                    onDelete={(deletedId) => setPosts(posts.filter(p => (p._id || p.id) !== deletedId))}
-                    onEdit={(updatedPost) => setPosts(posts.map(p => (p._id || p.id) === (updatedPost._id || updatedPost.id) ? { ...p, ...updatedPost } : p))}
-                />
-            ))}
-        </div>
-      ) : (
-        <EmptyState 
-            icon={Newspaper} 
-            title="No posts yet" 
-            description="Be the first to share something with your campus!" 
+      ) : nextCursor ? (
+        <Button variant="secondary" className="w-full" onClick={() => loadPage(nextCursor)}>
+          Load more
+        </Button>
+      ) : posts.length === 0 && (
+        <EmptyState
+          icon={Newspaper}
+          title="No posts yet"
+          description="Be the first to share something with your campus!"
         />
       )}
     </div>

@@ -1,10 +1,11 @@
 import api from './api';
 
 const marketService = {
-  getItems: async (category) => {
-    const query = category ? `?category=${category}` : '';
-    const response = await api.get(`/market${query}`);
-    return response.data;
+  getItems: async (filter, { signal } = {}) => {
+    const category = filter === 'All' ? undefined : filter;
+    const { data } = await api.get('/market', { params: { category }, signal });
+    const items = Array.isArray(data) ? data : (data.items ?? []);
+    return category ? items.filter(item => item.category === category) : items;
   },
 
   getItemById: async (id) => {

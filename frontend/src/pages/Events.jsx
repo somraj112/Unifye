@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import useFilteredList from '../hooks/useFilteredList';
 import { Plus } from 'lucide-react';
 import EventCard from '../components/events/EventCard';
 import CreateEventModal from '../components/events/CreateEventModal';
@@ -13,31 +14,11 @@ import toast from 'react-hot-toast';
 
 const Events = () => {
   const { user } = useAuth();
-  const [events, setEvents] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [activeCategory, setActiveCategory] = useState('All');
+  const { items: events, loading, filter: activeCategory, setFilter: setActiveCategory, refresh } =
+    useFilteredList(eventsService.getEvents, 'All', 'Failed to load events');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
-
-  useEffect(() => {
-    fetchEvents();
-  }, [activeCategory]);
-
-  const fetchEvents = async () => {
-    setLoading(true);
-    try {
-        const data = await eventsService.getEvents(activeCategory);
-        const allEvents = Array.isArray(data) ? data : (data.events || []);
-        setEvents(allEvents);
-    } catch (error) {
-        console.error("Failed to fetch events", error);
-        toast.error("Failed to load events");
-        setEvents([]);
-    } finally {
-        setLoading(false);
-    }
-  };
 
   const handleCreateEvent = async (eventData) => {
     setIsCreating(true);
@@ -45,7 +26,7 @@ const Events = () => {
         await eventsService.createEvent(eventData);
         toast.success("Event created successfully");
         setIsModalOpen(false);
-        await fetchEvents();
+        refresh();
     } catch (error) {
         console.error("Failed to create event", error);
         toast.error("Failed to create event");
@@ -61,7 +42,7 @@ const Events = () => {
         toast.success("Event updated successfully");
         setIsModalOpen(false);
         setSelectedEvent(null);
-        await fetchEvents();
+        refresh();
     } catch (error) {
         console.error("Failed to update event", error);
         toast.error("Failed to update event");
@@ -75,7 +56,7 @@ const Events = () => {
     try {
         await eventsService.deleteEvent(id);
         toast.success("Event deleted successfully");
-        await fetchEvents();
+        refresh();
     } catch (error) {
         console.error("Failed to delete event", error);
         toast.error("Failed to delete event");

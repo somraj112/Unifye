@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import useFilteredList from '../hooks/useFilteredList';
 import { Plus } from 'lucide-react';
 import ItemCard from '../components/lostfound/ItemCard';
 import ReportItemModal from '../components/lostfound/ReportItemModal';
@@ -10,38 +11,10 @@ import lostfoundService from '../services/lostfound.service';
 import toast from 'react-hot-toast';
 
 const LostFound = () => {
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('All');
+  const { items, loading, filter: activeTab, setFilter: setActiveTab, refresh } =
+    useFilteredList(lostfoundService.getItems, 'All', 'Failed to fetch items');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isReporting, setIsReporting] = useState(false);
-
-  useEffect(() => {
-    fetchItems();
-  }, [activeTab]);
-
-  const fetchItems = async () => {
-    setLoading(true);
-    try {
-        const type = activeTab === 'All' ? '' : activeTab.toLowerCase();
-        const data = await lostfoundService.getItems(type);
-        const itemsArray = Array.isArray(data) ? data : (data.items || []);
-        
-        let displayItems = itemsArray;
-
-        if (activeTab !== 'All') {
-             displayItems = displayItems.filter(item => item.type === activeTab.toLowerCase());
-        }
-
-        setItems(displayItems);
-    } catch (error) {
-        console.error("Failed to fetch lost/found items", error);
-        toast.error("Failed to fetch items");
-        setItems([]);
-    } finally {
-        setLoading(false);
-    }
-  };
 
   const handleReportItem = async (itemData) => {
     setIsReporting(true);
@@ -49,7 +22,7 @@ const LostFound = () => {
         await lostfoundService.reportItem(itemData);
         toast.success("Item reported successfully!");
         setIsModalOpen(false);
-        await fetchItems();
+        refresh();
     } catch (error) {
         console.error("Failed to report item", error);
         toast.error("Failed to report item");
@@ -62,9 +35,7 @@ const LostFound = () => {
       try {
           await lostfoundService.resolveItem(id);
           toast.success("Item resolved successfully!");
-          setItems(items.map(item => 
-              (item._id || item.id) === id ? { ...item, status: 'resolved' } : item
-          ));
+          refresh();
       } catch (error) {
           console.error("Failed to resolve item", error);
           toast.error("Failed to resolve item");
@@ -76,7 +47,7 @@ const LostFound = () => {
           try {
               await lostfoundService.deleteItem(id);
               toast.success("Report removed");
-              setItems(items.filter(i => (i._id || i.id) !== id));
+              refresh();
           } catch (error) {
                console.error("Failed to delete item", error);
                toast.error("Failed to remove report");

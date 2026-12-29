@@ -1,8 +1,8 @@
 import api from './api';
 
 const feedService = {
-  getPosts: async (page = 1, limit = 10) => {
-    const response = await api.get(`/posts?page=${page}&limit=${limit}`);
+  getPosts: async ({ cursor = '', signal } = {}) => {
+    const response = await api.get('/posts', { params: { cursor, limit: 10 }, signal });
     return response.data;
   },
 

@@ -60,7 +60,7 @@ for (const [name, Model, handler, featureFilters] of listings) {
       ...featureFilters,
     }));
     const find = mockList(t, Model, entries);
-    if (Model === Post) t.mock.method(Comment, "countDocuments", async () => 0);
+    if (Model === Post) t.mock.method(Comment, "aggregate", async () => []);
 
     for (const user of [author, viewer]) {
       const res = await request(handler, { user, query: featureFilters });
@@ -71,6 +71,20 @@ for (const [name, Model, handler, featureFilters] of listings) {
     assert.deepEqual(find.mock.calls[0].arguments[0], featureFilters);
   });
 }
+
+test("Notes searches for literal punctuation in titles, subjects and tags", async t => {
+  const find = t.mock.method(Note.collection, "find", () => ({ toArray: async () => [] }));
+  const res = await request(notes.getNotes, { query: { search: "C++ [lab]" } });
+  assert.equal(res.statusCode, 200);
+  const [filter] = find.mock.calls[0].arguments;
+  const patterns = Object.assign({}, ...filter.$or);
+  for (const field of ["title", "subject", "tags"]) {
+    const { $regex, $options } = patterns[field];
+    const pattern = new RegExp($regex, $options);
+    assert.match("Intro to c++ [Lab] 3", pattern);
+    assert.doesNotMatch("Intro to C basics", pattern);
+  }
+});
 
 test("a user can read an event created by an account at a different college", async (t) => {
   const eventId = new Types.ObjectId();

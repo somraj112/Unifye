@@ -153,6 +153,8 @@ const PostCard = ({ post, onDelete, onEdit }) => {
         {isAuthor && (
             <div className="relative">
                 <button 
+                    aria-label="Post options"
+                    aria-expanded={showOptions}
                     onClick={() => setShowOptions(!showOptions)}
                     className="text-gray-400 hover:text-gray-900 p-1"
                 >
@@ -214,14 +216,16 @@ const PostCard = ({ post, onDelete, onEdit }) => {
       {post.imageUrl && (
         <div className="mb-4 rounded-xl overflow-hidden bg-gray-50 flex justify-center border border-gray-100">
             {post.imageUrl.match(/\.(mp4|webm|ogg|mov)$/i) ? (
-                <video controls className="w-full h-auto max-h-[500px] object-contain bg-black">
+                <video controls preload="metadata" className="w-full h-auto max-h-[500px] object-contain bg-black">
                     <source src={post.imageUrl} />
                     Your browser does not support the video tag.
                 </video>
             ) : (
                 <img 
                     src={post.imageUrl} 
-                    alt="Post content" 
+                    alt="Post content"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-auto max-h-[500px] object-contain cursor-pointer hover:opacity-95 transition-opacity" 
                     onClick={() => setFullScreenImage(true)}
                 />

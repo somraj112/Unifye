@@ -4,8 +4,7 @@ const {
   updateScheduleEvent,
   deleteScheduleEvent,
 } = require("../services/schedule.service");
-const { createOAuthClient } = require("../config/google");
-const { getAuthUrl, saveTokens } = require("../services/googleAuth.service");
+const { startConnection, acceptCallback, finishConnection } = require("../services/googleAuth.service");
 
 function scheduleError(res, error, operation) {
   const status = error.response?.status;
@@ -53,26 +52,41 @@ function scheduleError(res, error, operation) {
   return res.status(unavailable ? 503 : 500).json({ msg: "Could not " + operation + " schedule events. Try again." });
 }
 
-exports.connectGoogle = (req, res) => {
+exports.connectGoogle = async (req, res) => {
+  res.set("Cache-Control", "no-store");
   try {
-    res.json({ url: getAuthUrl(req.user._id) });
+    res.json(await startConnection(req.user._id, req.sessionHash));
   } catch (error) {
     scheduleError(res, error, "connect");
   }
 };
 
+const connectionFailure = {
+  code: "GOOGLE_AUTH_FAILED",
+  msg: "Calendar connection could not be verified. Connect again from Schedule.",
+};
+
 exports.googleCallback = async (req, res) => {
   const scheduleUrl = process.env.FRONTEND_URL + "/schedule";
-  const { code, state } = req.query;
-  if (!code || !state) return res.redirect(scheduleUrl + "?error=google_auth_failed");
-
+  res.set({ "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
   try {
-    const { tokens } = await createOAuthClient().getToken(code);
-    await saveTokens(state, tokens);
-    res.redirect(scheduleUrl);
+    const ticket = await acceptCallback(req.query);
+    if (ticket) return res.redirect(scheduleUrl + "#calendarTicket=" + ticket);
+  } catch {
+    console.error("Could not process the Google Calendar callback");
+  }
+  return res.redirect(scheduleUrl + "?error=google_auth_failed");
+};
+
+exports.completeGoogle = async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    const connected = await finishConnection(req.user._id, req.sessionHash, req.body ?? {});
+    if (!connected) return res.status(400).json(connectionFailure);
+    return res.json({ googleConnected: true });
   } catch (error) {
-    console.error("Google Calendar connection failed", { status: error.response?.status, code: error.code });
-    res.redirect(scheduleUrl + "?error=google_auth_failed");
+    console.error("Calendar connection failed", { status: error.response?.status });
+    return res.status(502).json(connectionFailure);
   }
 };
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Calendar as CalendarIcon, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
-import scheduleService from '../../services/schedule.service';
+import scheduleService, { clearCalendarVerifier } from '../../services/schedule.service';
 import Button from '../ui/Button';
 import Loader from '../ui/Loader';
 import EmptyState from '../ui/EmptyState';
@@ -57,6 +57,10 @@ const SchedulePage = () => {
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [connecting, setConnecting] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get('error') === 'google_auth_failed') clearCalendarVerifier();
+  }, [searchParams]);
 
   const onDatesSet = useCallback(({ start, end }) => {
     const next = { start: start.toISOString(), end: end.toISOString() };
@@ -169,7 +173,7 @@ const SchedulePage = () => {
       <div className="min-h-[60vh] flex flex-col items-center justify-center">
         <EmptyState
           title={issue.title}
-          description={consentFailed ? 'Google Calendar access was not granted. Try connecting again.' : issue.description}
+          description={consentFailed ? 'Could not verify this Calendar connection. Start again in this tab.' : issue.description}
           icon={CalendarIcon}
         />
         {issue.login ? (

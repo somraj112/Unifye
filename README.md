@@ -72,7 +72,7 @@ Create a test account, publish a text post and open a second browser profile. Si
 | Guide | Start here when you want to… |
 | --- | --- |
 | [Architecture](docs/architecture.md) | Trace a request through React, Express, MongoDB and external services. |
-| [Schema design](docs/Schema%20design.md) | Check fields, relationships, indexes and deletion behavior across eight models. |
+| [Schema design](docs/Schema%20design.md) | Check fields, relationships, indexes and deletion behavior across nine models. |
 | [API reference](docs/api.md) | Look up request fields, filters, permissions and response formats. |
 | [Configuration](docs/setup.md) | Set up integrations, troubleshoot local development or prepare a deployment. |
 | [Frontend](frontend/README.md) | Find pages, UI components, branding, route guards and API clients. |
@@ -90,7 +90,7 @@ npm --prefix frontend run lint
 npm --prefix frontend run build
 ```
 
-The [backend tests](backend/test) check account selection, shared content, ownership, file replacement, calendar pagination and Google authorization recovery. The [frontend tests](frontend/test) exercise account switching, offline logout, failed post retries and calendar navigation. Both suites use simulated services and run without live credentials. The frontend build writes to `frontend/dist/`.
+The [backend tests](backend/test) cover account selection, shared content, ownership, file replacement, Feed pagination and comment counts, literal Notes search, calendar pagination and one-time Google consent. The [frontend tests](frontend/test) exercise account switching, offline logout, overlapping filter requests, Feed loading and retries, Calendar verification and navigation. Both suites use simulated services and run without live credentials. The frontend build writes to `frontend/dist/`.
 
 ## Current limits
 

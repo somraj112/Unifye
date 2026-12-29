@@ -7,6 +7,7 @@ vi.mock('../src/services/feed.service', () => ({
   default: { getPosts: vi.fn(), createPost: vi.fn() },
 }));
 vi.mock('react-hot-toast', () => ({ default: { error: vi.fn() } }));
+vi.mock('../src/context/AuthContext', () => ({ useAuth: () => ({ user: { _id: 'me' } }) }));
 
 beforeEach(() => {
   feedService.getPosts.mockResolvedValue([]);

@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import useFilteredList from '../hooks/useFilteredList';
 import { Plus } from 'lucide-react';
 import ProductCard from '../components/market/ProductCard';
 import SellItemModal from '../components/market/SellItemModal';
@@ -10,36 +11,10 @@ import marketService from '../services/market.service';
 import toast from 'react-hot-toast';
 
 const Marketplace = () => {
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [activeCategory, setActiveCategory] = useState('All');
+  const { items, loading, filter: activeCategory, setFilter: setActiveCategory, refresh } =
+    useFilteredList(marketService.getItems, 'All', 'Failed to fetch market items');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isListing, setIsListing] = useState(false);
-
-  useEffect(() => {
-    fetchItems();
-  }, [activeCategory]);
-
-  const fetchItems = async () => {
-    setLoading(true);
-    try {
-        const data = await marketService.getItems(activeCategory === 'All' ? '' : activeCategory);
-        const itemsArray = Array.isArray(data) ? data : (data.items || []);
-        
-        let displayItems = itemsArray;
-        if (activeCategory !== 'All') {
-            displayItems = displayItems.filter(item => item.category === activeCategory);
-        }
-
-        setItems(displayItems);
-    } catch (error) {
-        console.error("Failed to fetch market items", error);
-        toast.error("Failed to fetch market items");
-        setItems([]);
-    } finally {
-        setLoading(false);
-    }
-  };
 
   const handleSellItem = async (itemData) => {
     setIsListing(true);
@@ -47,7 +22,7 @@ const Marketplace = () => {
         await marketService.listItem(itemData);
         toast.success("Item listed successfully!");
         setIsModalOpen(false);
-        await fetchItems();
+        refresh();
     } catch (error) {
         console.error("Failed to list item", error);
         toast.error("Failed to list item");
@@ -61,7 +36,7 @@ const Marketplace = () => {
           try {
               await marketService.deleteItem(id);
               toast.success("Item removed");
-              setItems(items.filter(i => (i._id || i.id) !== id));
+              refresh();
           } catch (error) {
                console.error("Failed to delete item", error);
                toast.error("Failed to remove item");

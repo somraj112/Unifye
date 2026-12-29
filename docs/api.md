@@ -6,7 +6,7 @@ The local API starts at `http://localhost:5001`. [Express](../backend/index.js) 
 
 - **Authentication** — All routes outside the public table require a JWT. Send `Authorization: Bearer <token>`. Middleware uses the `token` cookie only when the Authorization header is absent.
 - **Bodies** — Use JSON unless a row says **form**, which means `multipart/form-data`. Let the HTTP client generate the multipart boundary.
-- **Results** — Shared list endpoints return JSON arrays. Creates usually return HTTP 201 with a message and the new record. Edits and deletes usually return 200. Errors generally include `msg`. See the [schema guide](Schema%20design.md) for field constraints.
+- **Results** — Shared lists return arrays by default. Feed requests with a cursor return a page object. Creates usually return HTTP 201 with a message and the new record. Edits and deletes usually return 200. Errors generally include `msg`. See the [schema guide](Schema%20design.md) for field constraints.
 - **Ownership** — The server sets the author and college ID. Users may like and comment on shared posts. Only the owner can edit, delete or change the status of a shared record.
 
 ## Public endpoints
@@ -17,7 +17,7 @@ The local API starts at `http://localhost:5001`. [Express](../backend/index.js) 
 | POST | `/auth/signup` | Send `name`, `email`, `password`, `collegeId`, `department`, `year`. Returns `{ msg, token, user }`. |
 | POST | `/auth/login` | Send `email`, `password`. Returns `{ msg, token, user }`. |
 | POST | `/auth/logout` | Expires the token cookie. The client also clears its stored token. |
-| GET | `/auth/google/callback` | OAuth redirect with `code` and `state`. Returns the browser to `/schedule`, adding `?error=google_auth_failed` on failure. |
+| GET | `/auth/google/callback` | Google redirect with `code` and `state`. Returns the browser to `/schedule#calendarTicket=…` on success or `/schedule?error=google_auth_failed` on failure. |
 
 ## Accounts
 
@@ -31,7 +31,7 @@ The local API starts at `http://localhost:5001`. [Express](../backend/index.js) 
 
 | Method | Path | Input and result |
 | --- | --- | --- |
-| GET | `/posts` | Newest first with author summaries and `commentCount`. |
+| GET | `/posts` | Newest first with author summaries and `commentCount`. Defaults to 10 posts, maximum 50. |
 | POST | `/posts` | **Form** with required `content` and optional `image`. |
 | PUT | `/posts/:postId` | **Form** with replacement `content` and/or `image`. |
 | PATCH | `/posts/:postId/like` | Toggles the user's like and returns `{ msg, likesCount }`. |
@@ -51,6 +51,10 @@ curl -sS -H "Authorization: Bearer $TOKEN" -F "content=Study group in the librar
 curl -sS -H "Authorization: Bearer $TOKEN" "$API/posts"
 ```
 
+To load the Feed, start with `GET /posts?cursor=&limit=10`. The response contains `{ posts, nextCursor }`. Pass the returned cursor unchanged as `cursor` on the next request. A null cursor means there are no more posts. The sort uses descending creation time and then descending post ID.
+
+Without `cursor`, the endpoint returns an array. It accepts a one-based `page` and a positive integer `limit`. Invalid parameters or combining `page` with `cursor` return HTTP 400.
+
 ## Events
 
 | Method | Path | Input and result |
@@ -67,7 +71,7 @@ Creation requires `title`, `description`, `startDate`, `endDate`, `startTime`, `
 
 | Method | Path | Input and result |
 | --- | --- | --- |
-| GET | `/notes` | Optional `subject`, `semester`, `tag` and `search` filters. Search matches title, subject or tags. |
+| GET | `/notes` | Optional `subject`, `semester`, `tag` and `search` filters. Search matches literal text in the title, subject or tags, ignoring case. |
 | POST | `/notes` | **Form** with `title`, `subject` and either `file` or `externalLink`. Optional `semester` and `tags`. |
 | PATCH | `/notes/:noteId` | **Form** with changed fields. A new `file` replaces existing attachments. |
 | DELETE | `/notes/:noteId` | Removes the uploader's note and attempts attachment cleanup. |
@@ -93,13 +97,16 @@ Omit filters to list everything. The API uses exact matches for marketplace cate
 
 | Method | Path | Input and result |
 | --- | --- | --- |
-| GET | `/schedule/connect` | Returns `{ url }`. Open it in the browser to authorize Calendar. |
+| GET | `/schedule/connect` | Returns `{ url, codeVerifier }`. Save the verifier in session storage and open the consent URL in the same tab. |
+| POST | `/schedule/connect/complete` | Send `{ ticket, codeVerifier }` using the original login. Returns `{ googleConnected: true }` after exchanging the code. |
 | GET | `/schedule` | Returns all events overlapping the requested range in start order or a connection state object. |
 | POST | `/schedule` | Creates an event on the primary calendar. Returns `{ msg, event }`. |
 | PUT | `/schedule/:id` | Updates the Google event identified by its Calendar ID. |
 | DELETE | `/schedule/:id` | Deletes the event from the connected Google Calendar. |
 
-Pass `start` and `end` together as ISO timestamps. The end is exclusive. A request can span up to 62 days. Omitting both parameters requests the 31 days before and after the current time. The API follows Google's page tokens for each range.
+After consent, read the ticket from the `calendarTicket` fragment, submit it once and clear the verifier and fragment. Keep the verifier out of URLs. Each attempt expires after ten minutes. Starting again replaces the previous attempt for that session. If completion returns `GOOGLE_AUTH_FAILED`, restart from Schedule.
+
+For `GET /schedule`, pass `start` and `end` together as ISO timestamps. The end is exclusive. A request can span up to 62 days. Omitting both parameters requests the 31 days before and after the current time. The API follows Google's page tokens for each range.
 
 Use a Calendar event ID here. Campus event IDs from `/events` belong to MongoDB. To check a newly created event, navigate to its date in Schedule.
 

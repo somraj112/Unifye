@@ -34,10 +34,10 @@ The API uses folders under `Unify/` for profiles, posts, events, notes, marketpl
 
 1. Enable the Google Calendar API in the project used for the OAuth client. Configure a web application client and allow your test account to use the consent screen.
 2. Register the exact backend callback URL from `GOOGLE_REDIRECT_URI`. Set the matching client ID and secret in the backend. The app requests `https://www.googleapis.com/auth/calendar.events`.
-3. Check that `FRONTEND_URL` matches the browser origin. Restart the API, sign in to Unifye and choose **Connect Google Calendar** on Schedule.
+3. Check that `FRONTEND_URL` matches the browser origin exactly, including the port. Use the same hostname throughout, since `localhost` and `127.0.0.1` have separate browser storage. Restart the API, sign in to Unifye and choose **Connect Google Calendar** on Schedule.
 4. After consent, the browser should return to `/schedule`. For a write test, use a test calendar account and create a future event. Edits and deletions here change that account's actual primary Google Calendar.
 
-The **callback** goes to the API on port 5001. The **return page** is the React app on port 5173. The [schedule response guide](api.md#connection-states) explains connection and permission errors.
+The **callback** goes to the API on port 5001. The **return page** is the React app on port 5173. Finish consent in the same tab and login within ten minutes. If verification fails, start a fresh connection from Schedule. The [schedule response guide](api.md#connection-states) explains connection and permission errors.
 
 ## Troubleshooting
 
@@ -58,4 +58,5 @@ These are the deployment targets supported by the repository. Actual hosting and
 - **Web** — Run `npm ci` and `npm run build` in `frontend/`. Serve `frontend/dist/` as static files. Set `VITE_API_BASE_URL` before building. [vercel.json](../frontend/vercel.json) supplies the single-page fallback for direct requests to routes such as `/feed` and `/privacy`.
 - **API** — Run `npm ci --omit=dev` and `npm start` in `backend/`, or build the [Dockerfile](../backend/Dockerfile) from the repository root with `docker build -t unifye-api ./backend`. The image runs as the Node user and defaults to port 5001. Supply environment variables at runtime. A database on the host needs an address reachable from the container.
 - **Origins** — Set the deployed frontend and API origins, configure HTTPS and register the deployed API callback with Google. Review the [Calendar connection notes](architecture.md#before-deploying).
+- **Release** — Deploy the frontend and API together. If automatic index creation is disabled, create the [declared indexes](Schema%20design.md#collections-and-indexes) for Feed ordering and Calendar connection lookup and expiry.
 - **Verification** — Check the API root and database connection log, load a deep link directly, sign in with a test account and repeat the feed, upload and Calendar checks for the integrations you enabled.

@@ -1,10 +1,9 @@
 import api from './api';
 
 const notesService = {
-  getNotes: async (filter = '') => {
-    const query = filter ? `?search=${filter}` : '';
-    const response = await api.get(`/notes${query}`);
-    return response.data;
+  getNotes: async (search = '', { signal } = {}) => {
+    const { data } = await api.get('/notes', { params: { search: search || undefined }, signal });
+    return Array.isArray(data) ? data : (data.notes ?? []);
   },
 
   uploadNote: async (noteData) => {

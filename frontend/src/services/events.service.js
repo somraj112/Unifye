@@ -1,10 +1,10 @@
 import api from './api';
 
 const eventsService = {
-  getEvents: async (category = 'all') => {
+  getEvents: async (category = 'all', { signal } = {}) => {
     const type = category.toLowerCase() === 'all' ? undefined : category;
-    const response = await api.get('/events', { params: { type } });
-    return response.data;
+    const { data } = await api.get('/events', { params: { type }, signal });
+    return Array.isArray(data) ? data : (data.events ?? []);
   },
 
   getEventById: async (id) => {
