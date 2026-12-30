@@ -1,6 +1,6 @@
 const Note = require("../models/Note");
 const { randomUUID } = require("node:crypto");
-const { storedAsset, saveWithReplacement } = require("../services/media.service");
+const { storedAsset, cleanupAsset, saveWithReplacement } = require("../services/media.service");
 const multer = require("multer");
 const cloudinary = require("../config/cloudinary");
 const streamifier = require("streamifier");
@@ -39,7 +39,8 @@ exports.uploadNote = (req, res) => {
     }
 
     try {
-      const { title, subject, tags, externalLink } = req.body;
+      const { title, subject, tags } = req.body;
+      const externalLink = typeof req.body.externalLink === "string" ? req.body.externalLink.trim() : "";
       const semester = req.body.semester || "N/A";
 
       if (!title || !subject) {
@@ -117,25 +118,17 @@ exports.deleteNote = async (req, res) => {
   try {
     const { noteId } = req.params;
 
-    const note = await Note.findById(noteId);
-
+    const note = await Note.findOneAndDelete({ _id: noteId, uploadedBy: req.user._id });
     if (!note) {
+      if (await Note.exists({ _id: noteId })) {
+        return res.status(403).json({ msg: "Not authorized to delete this note" });
+      }
       return res.status(404).json({ msg: "Note not found" });
     }
 
-    if (note.uploadedBy.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ msg: "Not authorized to delete this note" });
-    }
-
-    // Delete all attachments from Cloudinary
     for (const attachment of note.attachments) {
-      if (attachment.public_id) {
-        // resource_type: "image" is correct for PDFs and images
-        await cloudinary.uploader.destroy(attachment.public_id, { resource_type: "image" });
-      }
+      await cleanupAsset(storedAsset(attachment.public_id, attachment.fileUrl));
     }
-
-    await note.deleteOne();
 
     res.status(200).json({ msg: "Note deleted successfully" });
   } catch (err) {
@@ -163,6 +156,11 @@ exports.updateNote = (req, res) => {
 
       const { title, subject, tags, externalLink } = req.body;
       const semester = req.body.semester || note.semester;
+
+      const link = externalLink === undefined ? note.externalLink : externalLink;
+      if (!req.file && !note.attachments.length && (typeof link !== "string" || !link.trim())) {
+        return res.status(400).json({ msg: "Choose a file or keep an external link for this note." });
+      }
 
       if (title) note.title = title;
       if (subject) note.subject = subject;

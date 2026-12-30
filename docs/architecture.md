@@ -102,7 +102,7 @@ sequenceDiagram
 ```
 
 - [Google authorization](../backend/services/googleAuth.service.js) creates an OAuth client per request. Each attempt lasts ten minutes. Only the authenticated completion step can save a grant. Refreshed credentials are saved against the original record's ID and update timestamp so a newer connection takes precedence.
-- [Calendar operations](../backend/services/schedule.service.js) fetch every page for the visible day, week or month, expand recurring events and order them by start time. Navigating to another range cancels the previous browser request. Writes use `Asia/Kolkata`. The [form](../frontend/src/components/Schedule/AddScheduleModal.jsx) converts local input to ISO timestamps.
+- [Calendar operations](../backend/services/schedule.service.js) fetch every page for the visible day, week or month, expand recurring events and order them by start time. Navigating to another range cancels the previous browser request. Timed writes use `Asia/Kolkata` and ISO timestamps. The [editor](../frontend/src/components/Schedule/AddScheduleModal.jsx) preserves [Google's all-day dates and exclusive end](https://developers.google.com/workspace/calendar/api/v3/reference/events) while showing students the first and last included days.
 - The [schedule controller](../backend/controller/schedule.controller.js) returns a connection prompt on reads when a grant is missing or revoked. Writes fail until the student connects. See [schedule responses](api.md#personal-schedule).
 - The [calendar page](../frontend/src/components/Schedule/SchedulePage.jsx) accepts a grouped response, but the current API returns a single personal event array. The College Schedule tab has no separate data source.
 

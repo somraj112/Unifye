@@ -2,6 +2,7 @@ const MarketItem = require("../models/MarketItem");
 const formidable = require("formidable");
 const { IncomingForm } = formidable;
 const cloudinary = require("../config/cloudinary");
+const { cleanupAsset, legacyImageId } = require("../services/media.service");
 const fs = require("fs");
 
 exports.createItem = async (req, res) => {
@@ -62,6 +63,7 @@ exports.createItem = async (req, res) => {
           price,
           category,
           images: uploadedImages.map((img) => img.url),
+          imagePublicIds: uploadedImages.map((img) => img.public_id),
           sellerId: req.user._id,
           collegeId: req.user.collegeId,
         });
@@ -96,7 +98,7 @@ exports.getItems = async (req, res) => {
     if (status) query.status = status;
 
     const items = await MarketItem.find(query)
-      .select("-collegeId")
+      .select("-collegeId -imagePublicIds")
       .populate("sellerId", "name department year")
       .sort({ createdAt: -1 });
 
@@ -153,34 +155,18 @@ exports.deleteItem = async (req, res) => {
   try {
     const { itemId } = req.params;
 
-    const item = await MarketItem.findById(itemId);
-
+    const item = await MarketItem.findOneAndDelete({ _id: itemId, sellerId: req.user._id });
     if (!item) {
-      return res.status(404).json({
-        msg: "Item not found",
-      });
-    }
-
-    if (item.sellerId.toString() !== req.user._id.toString()) {
-      return res.status(403).json({
-        msg: "Not authorized to delete this item",
-      });
-    }
-
-    if (item.images && item.images.length > 0) {
-      for (const imgUrl of item.images) {
-        const publicId = imgUrl
-          .split("/")
-          .slice(-1)[0]
-          .split(".")[0];
-
-        await cloudinary.uploader.destroy(
-          `Unify/Market/${publicId}`
-        );
+      if (await MarketItem.exists({ _id: itemId })) {
+        return res.status(403).json({ msg: "Not authorized to delete this item" });
       }
+      return res.status(404).json({ msg: "Item not found" });
     }
 
-    await item.deleteOne();
+    for (const [index, url] of item.images.entries()) {
+      const public_id = item.imagePublicIds[index] || legacyImageId(url, "Unify/Market");
+      await cleanupAsset({ public_id });
+    }
 
     res.status(200).json({
       msg: "Item deleted successfully",

@@ -2,6 +2,7 @@ const LostFound = require("../models/LostFound");
 const formidable = require("formidable");
 const { IncomingForm } = formidable;
 const cloudinary = require("../config/cloudinary");
+const { cleanupAsset, legacyImageId } = require("../services/media.service");
 const fs = require("fs");
 
 exports.createLostFound = async (req, res) => {
@@ -100,7 +101,7 @@ exports.getLostFound = async (req, res) => {
     if (status) query.status = status;
 
     const posts = await LostFound.find(query)
-      .select("-collegeId")
+      .select("-collegeId -public_id")
       .populate("postedBy", "name department year")
       .sort({ createdAt: -1 });
 
@@ -157,25 +158,16 @@ exports.deleteLostFound = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const post = await LostFound.findById(id);
-
+    const post = await LostFound.findOneAndDelete({ _id: id, postedBy: req.user._id });
     if (!post) {
-      return res.status(404).json({
-        msg: "Post not found",
-      });
+      if (await LostFound.exists({ _id: id })) {
+        return res.status(403).json({ msg: "Not authorized to delete this post" });
+      }
+      return res.status(404).json({ msg: "Post not found" });
     }
 
-    if (post.postedBy.toString() !== req.user._id.toString()) {
-      return res.status(403).json({
-        msg: "Not authorized to delete this post",
-      });
-    }
-
-    if (post.public_id) {
-      await cloudinary.uploader.destroy(post.public_id);
-    }
-
-    await post.deleteOne();
+    const public_id = post.public_id || legacyImageId(post.imageUrl, "Unify/LostFound");
+    await cleanupAsset({ public_id });
 
     res.status(200).json({
       msg: "Lost/Found post deleted successfully",

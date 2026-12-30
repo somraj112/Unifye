@@ -5,7 +5,13 @@ import Select from '../ui/Select';
 import Button from '../ui/Button';
 import { UploadCloud } from 'lucide-react';
 
-const SellItemModal = ({ isOpen, onClose, onSell, isListing }) => {
+const SellItemModal = ({ isOpen, onClose, onSell, isListing }) => (
+  <Modal isOpen={isOpen} onClose={onClose} title="Sell an Item">
+    <SellItemForm onClose={onClose} onSell={onSell} isListing={isListing} />
+  </Modal>
+);
+
+const SellItemForm = ({ onClose, onSell, isListing }) => {
   const [formData, setFormData] = useState({
     title: '',
     price: '',
@@ -24,13 +30,13 @@ const SellItemModal = ({ isOpen, onClose, onSell, isListing }) => {
   }
 
   const handleFileChange = (e) => {
-      // In a real app, we'd handle file upload here
-      setFormData(prev => ({ ...prev, images: e.target.files[0] }));
+    const file = e.target.files[0] ?? null;
+    setFormData(prev => ({ ...prev, images: file }));
   }
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSell(formData);
+    if (!isListing) onSell(formData);
   };
 
   const categoryOptions = [
@@ -41,8 +47,8 @@ const SellItemModal = ({ isOpen, onClose, onSell, isListing }) => {
   ];
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Sell an Item">
-      <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} aria-busy={isListing}>
+      <fieldset className="space-y-4 min-w-0" disabled={isListing}>
         <Input 
             label="Item Title" 
             name="title" 
@@ -104,8 +110,8 @@ const SellItemModal = ({ isOpen, onClose, onSell, isListing }) => {
             <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
             <Button type="submit" isLoading={isListing}>List Item</Button>
         </div>
-      </form>
-    </Modal>
+      </fieldset>
+    </form>
   );
 };
 

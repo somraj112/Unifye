@@ -27,8 +27,8 @@ const expired = {
   refreshToken: "refresh",
 };
 
-async function run(action = "getSchedule", query = {}) {
-  const req = { user: { _id: "student" }, params: { id: "event" }, body: {}, query };
+async function run(action = "getSchedule", query = {}, body = {}) {
+  const req = { user: { _id: "student" }, params: { id: "event" }, body, query };
   const res = {
     statusCode: 200,
     status(code) { this.statusCode = code; return this; },
@@ -37,6 +37,49 @@ async function run(action = "getSchedule", query = {}) {
   await schedule[action](req, res);
   return res;
 }
+
+test("all-day edits send only calendar dates and preserve Google's exclusive end", async t => {
+  t.mock.method(GoogleToken, "findOne", async () => ({ accessToken: "sample" }));
+  const patch = t.mock.fn(async ({ requestBody }) => ({ data: requestBody }));
+  t.mock.method(config.google, "calendar", () => ({ events: { patch } }));
+  const res = await run("updateSchedule", {}, {
+    title: "Study break", startDate: "2030-12-31", endDate: "2031-01-02",
+  });
+  assert.equal(res.statusCode, 200);
+  const [{ calendarId, eventId, requestBody }] = patch.mock.calls[0].arguments;
+  assert.equal(calendarId, "primary");
+  assert.equal(eventId, "event");
+  assert.equal(requestBody.summary, "Study break");
+  assert.deepEqual(requestBody.start, { date: "2030-12-31" });
+  assert.deepEqual(requestBody.end, { date: "2031-01-02" });
+});
+
+test("rejects invalid all-day edits without sending mixed dates and times to Google", async t => {
+  const find = t.mock.method(GoogleToken, "findOne", async () => null);
+  for (const body of [
+    { startDate: "2030-01-01" },
+    { endDate: "2030-01-02" },
+    { startDate: "2030-02-29", endDate: "2030-03-02" },
+    { startDate: "2030-03-01", endDate: "2030-03-01" },
+    { startDate: "2030-03-02", endDate: "2030-03-01" },
+    { startDate: "2030-03-01", endDate: "2030-03-02", endDateTime: "2030-03-02T09:00Z" },
+  ]) {
+    assert.equal((await run("updateSchedule", {}, body)).statusCode, 400);
+  }
+  assert.equal(find.mock.callCount(), 0);
+});
+
+test("timed Calendar writes keep their dateTime and time zone", async t => {
+  t.mock.method(GoogleToken, "findOne", async () => ({ accessToken: "sample" }));
+  const write = async ({ requestBody }) => ({ data: requestBody });
+  t.mock.method(config.google, "calendar", () => ({ events: { patch: write, insert: write } }));
+  const body = { title: "Meeting", startDateTime: "2031-02-02T10:00Z", endDateTime: "2031-02-02T11:00Z" };
+  for (const action of ["createSchedule", "updateSchedule"]) {
+    const res = await run(action, {}, body);
+    assert.deepEqual(res.body.event.start, { dateTime: body.startDateTime, timeZone: "Asia/Kolkata" });
+    assert.deepEqual(res.body.event.end, { dateTime: body.endDateTime, timeZone: "Asia/Kolkata" });
+  }
+});
 
 test("returns every page for a past range, including pages after an empty page", async t => {
   t.mock.method(GoogleToken, "findOne", async () => ({ accessToken: "sample" }));

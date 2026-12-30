@@ -66,15 +66,15 @@ The tables below omit the common fields above. Field types are strings unless ma
 | Comment | `postId` | Required ObjectId referencing Post |
 | Both | `likes` | Array of ObjectIds referencing User, initially empty |
 
-The [feed query](../backend/controller/post.controller.js) calculates `commentCount` from the comments collection. Deleting a post explicitly deletes its comments by `postId`. A student can delete their own comment independently.
+The [feed query](../backend/controller/post.controller.js) calculates `commentCount` from the comments collection. Once MongoDB confirms removal of the post, the API removes its comments by `postId`. Comment reads check that the parent still exists, so replies stay hidden if cleanup fails. A student can delete their own comment independently.
 
 ### Event
 
 | Field | Rules |
 | --- | --- |
 | `title`, `description`, `location` | Required. The model trims the title. |
-| `startDate`, `endDate` | Required dates. Creation rejects an end date before the start date. |
-| `startTime`, `endTime` | Required strings, conventionally `HH:mm` |
+| `startDate`, `endDate` | Required calendar dates. The API combines each day with its campus clock time when checking the duration. |
+| `startTime`, `endTime` | Required `HH:mm` strings. New and rescheduled events must end after they start. |
 | `type` | Required. One of `Cultural`, `Sports`, `Academic`, `Workshop`, `Other`, `Technical` |
 | `maxParticipants` | Optional number with minimum 1 when supplied |
 | `imageUrl`, `public_id`, `requirements` | Cover URL, Cloudinary identifier and requirements. Default to empty strings. |
@@ -101,6 +101,7 @@ The [upload controller](../backend/controller/note.controller.js) accepts **one*
 | `title`, `description`, `category` | Required. The model trims the title and accepts a free-text category. |
 | `price` | Required number, minimum 0 |
 | `images` | Array of Cloudinary URL strings |
+| `imagePublicIds` | Cloudinary identifiers in the same order as `images`. Older listings may have only URLs. |
 | `status` | `available` by default, or `sold` |
 
 ### LostFound
@@ -111,7 +112,7 @@ The [upload controller](../backend/controller/note.controller.js) accepts **one*
 | `date` | Required date of the loss or discovery |
 | `type` | Required, either `lost` or `found` |
 | `status` | `open` by default, or `resolved` |
-| `imageUrl` | Defaults to an empty string |
+| `imageUrl`, `public_id` | Cloudinary URL and identifier, both empty by default |
 
 ### CalendarConnection
 
@@ -131,4 +132,6 @@ The [authorization service](../backend/services/googleAuth.service.js) updates o
 
 Posts, note attachments, event covers and profile photos store Cloudinary IDs. The [media service](../backend/services/media.service.js) removes the old upload only after the replacement is saved. A rejected save triggers cleanup of the new upload. If the database loses its acknowledgement, both files are retained for review. Cleanup failures are logged and can leave unused files in storage.
 
-Older profile photos and event covers may lack a stored ID. Replacing them records the new ID and leaves the unidentified old file alone. Marketplace and Lost & Found support status changes and deletion only. MarketItem stores URLs and derives identifiers on deletion. LostFound omits `public_id`, so deleting a report can leave its image behind.
+Feed, Notes, Marketplace and Lost & Found use a single MongoDB operation to check ownership and delete the record. Only the request that receives the deleted record proceeds with cleanup. A failed or unconfirmed delete leaves uploads and comments alone. If a cleanup step fails after deletion, the API logs a warning and still returns success for the completed deletion.
+
+New listings and reports store the public IDs returned by Cloudinary. For older URL-only records, cleanup accepts only standard Cloudinary image URLs from the configured cloud and the matching `Unify/Market` or `Unify/LostFound` folder. Unrecognized URLs are skipped. Earlier deletions that left uploads behind need separate review because their database records are gone.

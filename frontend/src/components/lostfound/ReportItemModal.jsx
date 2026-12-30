@@ -5,7 +5,13 @@ import Select from '../ui/Select';
 import Button from '../ui/Button';
 import { UploadCloud } from 'lucide-react';
 
-const ReportItemModal = ({ isOpen, onClose, onReport, isReporting }) => {
+const ReportItemModal = ({ isOpen, onClose, onReport, isReporting }) => (
+  <Modal isOpen={isOpen} onClose={onClose} title="Report Item">
+    <ReportItemForm onClose={onClose} onReport={onReport} isReporting={isReporting} />
+  </Modal>
+);
+
+const ReportItemForm = ({ onClose, onReport, isReporting }) => {
   const [formData, setFormData] = useState({
     type: 'lost',
     title: '',
@@ -25,12 +31,13 @@ const ReportItemModal = ({ isOpen, onClose, onReport, isReporting }) => {
   }
 
   const handleFileChange = (e) => {
-      setFormData(prev => ({ ...prev, image: e.target.files[0] }));
+    const file = e.target.files[0] ?? null;
+    setFormData(prev => ({ ...prev, image: file }));
   }
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onReport(formData);
+    if (!isReporting) onReport(formData);
   };
 
   const typeOptions = [
@@ -39,8 +46,8 @@ const ReportItemModal = ({ isOpen, onClose, onReport, isReporting }) => {
   ];
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Report Item">
-      <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} aria-busy={isReporting}>
+      <fieldset className="space-y-4 min-w-0" disabled={isReporting}>
         
         <div className="grid grid-cols-1 min-[440px]:grid-cols-2 gap-4">
             <Select 
@@ -111,8 +118,8 @@ const ReportItemModal = ({ isOpen, onClose, onReport, isReporting }) => {
             <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
             <Button type="submit" isLoading={isReporting}>Submit Report</Button>
         </div>
-      </form>
-    </Modal>
+      </fieldset>
+    </form>
   );
 };
 

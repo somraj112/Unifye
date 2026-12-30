@@ -38,6 +38,11 @@ exports.getCommentsByPost = async (req, res) => {
   try {
     const { postId } = req.params;
 
+    // A post can be gone while its comment cleanup is still pending.
+    if (!await Post.exists({ _id: postId })) {
+      return res.status(404).json({ msg: "Post not found" });
+    }
+
     const comments = await Comment.find({ postId })
       .select("-collegeId")
       .populate("authorId", "name avatarUrl department year")

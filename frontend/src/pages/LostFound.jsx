@@ -13,21 +13,21 @@ import toast from 'react-hot-toast';
 const LostFound = () => {
   const { items, loading, filter: activeTab, setFilter: setActiveTab, refresh } =
     useFilteredList(lostfoundService.getItems, 'All', 'Failed to fetch items');
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isReporting, setIsReporting] = useState(false);
+  const [dialog, setDialog] = useState(null);
 
   const handleReportItem = async (itemData) => {
-    setIsReporting(true);
+    // A user can close this dialog and start a new draft during the upload.
+    const pending = { saving: true };
+    setDialog(pending);
     try {
         await lostfoundService.reportItem(itemData);
         toast.success("Item reported successfully!");
-        setIsModalOpen(false);
+        setDialog(current => current === pending ? null : current);
         refresh();
     } catch (error) {
         console.error("Failed to report item", error);
         toast.error("Failed to report item");
-    } finally {
-        setIsReporting(false);
+        setDialog(current => current === pending ? dialog : current);
     }
   };
 
@@ -62,7 +62,7 @@ const LostFound = () => {
       {/* Header */}
       <div className="flex justify-between items-center mb-5 md:mb-8">
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Lost & Found</h1>
-        <Button icon={Plus} onClick={() => setIsModalOpen(true)}>Report</Button>
+        <Button icon={Plus} onClick={() => setDialog({ saving: false })}>Report</Button>
       </div>
 
       {/* Filters */}
@@ -97,11 +97,11 @@ const LostFound = () => {
         />
       )}
 
-      <ReportItemModal 
-        isOpen={isModalOpen} 
-        onClose={() => setIsModalOpen(false)} 
+      <ReportItemModal
+        isOpen={!!dialog}
+        onClose={() => setDialog(null)}
         onReport={handleReportItem}
-        isReporting={isReporting}
+        isReporting={dialog?.saving}
       />
     </div>
   );

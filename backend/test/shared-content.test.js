@@ -102,6 +102,7 @@ test("accounts at different colleges can comment on and like the same post", asy
   const post = new Post({ authorId: author._id, collegeId: author.collegeId, content: "Shared post" });
   const postId = post._id;
   t.mock.method(Post, "findById", async () => post);
+  t.mock.method(Post, "exists", async ({ _id }) => postId.equals(_id) ? { _id } : null);
   t.mock.method(post, "save", async () => post);
   const comment = new Comment({ authorId: author._id, collegeId: author.collegeId, postId, content: "First reply" });
   mockList(t, Comment, [
@@ -127,6 +128,10 @@ test("accounts at different colleges can comment on and like the same post", asy
   assert.equal(likedPost.statusCode, 200);
   assert.equal(likedComment.statusCode, 200);
   assert.equal(likedPost.body.likesCount, 1);
+  assert.equal(likedPost.body.liked, true);
+  const unliked = await request(posts.toggleLikePost, { params: { postId } });
+  assert.equal(unliked.body.likesCount, 0);
+  assert.equal(unliked.body.liked, false);
   assert.equal(likedComment.body.likesCount, 1);
 });
 
@@ -143,6 +148,13 @@ test("shared content can only be deleted or marked sold or resolved by its owner
   for (const [Model, handler, ownerField, idParam] of deletions) {
     const entry = new Model({ [ownerField]: author._id });
     t.mock.method(Model, "findById", async () => entry);
+    if (Model !== Comment && Model !== Event) {
+      t.mock.method(Model.collection, "findOneAndDelete", async filter => {
+        assert.deepEqual(filter, { _id: id, [ownerField]: viewer._id });
+        return null;
+      });
+      t.mock.method(Model.collection, "findOne", async () => ({ _id: id }));
+    }
     const res = await request(handler, { params: { [idParam]: id } });
     assert.equal(res.statusCode, 403, Model.modelName);
   }

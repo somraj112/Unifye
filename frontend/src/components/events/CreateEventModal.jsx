@@ -5,44 +5,40 @@ import Input from '../ui/Input';
 import Select from '../ui/Select';
 import Button from '../ui/Button';
 
-const CreateEventModal = ({ isOpen, onClose, onCreate, onUpdate, isCreating, initialData }) => {
-  const [formData, setFormData] = useState({
-    title: '',
-    category: 'Technical',
-    date: '',
-    time: '',
-    location: '',
-    description: '',
-  });
+const dateInput = value => value ? new Date(value).toISOString().slice(0, 10) : '';
+
+const CreateEventModal = ({ isOpen, initialData, onClose, ...props }) => (
+  <Modal isOpen={isOpen} onClose={onClose} title={initialData ? 'Edit Event' : 'Create New Event'}>
+    <EventForm key={initialData?._id} initialData={initialData} onClose={onClose} {...props} />
+  </Modal>
+);
+
+function EventForm({ onClose, onCreate, onUpdate, isCreating, initialData }) {
+  const [formData, setFormData] = useState(() => ({
+    title: initialData?.title || '',
+    type: initialData?.type || 'Technical',
+    startDate: dateInput(initialData?.startDate),
+    startTime: initialData?.startTime || '',
+    endDate: dateInput(initialData?.endDate),
+    endTime: initialData?.endTime || '',
+    location: initialData?.location || '',
+    description: initialData?.description || '',
+  }));
 
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
   const imageInputRef = useRef(null);
 
-  React.useEffect(() => {
-    if (initialData && isOpen) {
-      setFormData({
-        title: initialData.title || '',
-        category: initialData.type || 'Technical',
-        date: initialData.startDate ? new Date(initialData.startDate).toISOString().split('T')[0] : '',
-        time: initialData.startTime || '',
-        location: initialData.location || '',
-        description: initialData.description || '',
-        image: ''
-      });
-    } else {
-      setFormData({
-        title: '',
-        category: 'Technical',
-        date: '',
-        time: '',
-        location: '',
-        description: '',
-      });
-      setPreview(null);
-      setFile(null);
-    }
-  }, [initialData, isOpen]);
+  const { startDate, startTime, endDate, endTime } = formData;
+  const start = startDate + 'T' + startTime;
+  const end = endDate + 'T' + endTime;
+  // Older events were saved with identical start and end times. Allow a
+  // title or cover edit without requiring the owner to invent an end time.
+  const unchanged = initialData &&
+    startDate === dateInput(initialData.startDate) && startTime === initialData.startTime &&
+    endDate === dateInput(initialData.endDate) && endTime === initialData.endTime;
+  const hasRange = startDate && startTime && endDate && endTime;
+  const rangeError = hasRange && (end < start || (end === start && !unchanged));
 
   const handleFileChange = (e) => {
     const selectedFile = e.target.files[0];
@@ -64,29 +60,18 @@ const CreateEventModal = ({ isOpen, onClose, onCreate, onUpdate, isCreating, ini
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData(prev => {
+      if (name === 'startDate' && prev.startDate === prev.endDate) {
+        return { ...prev, startDate: value, endDate: value };
+      }
+      return { ...prev, [name]: value };
+    });
   };
-
-  const handleSelectChange = (e) => {
-     setFormData(prev => ({ ...prev, category: e.target.value }));
-  }
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const payload = {
-      title: formData.title,
-      type: formData.category,
-      startDate: formData.date,
-      endDate: formData.date, // Defaulting to 1-day event
-      startTime: formData.time,
-      endTime: formData.time, // Defaulting to same starting block
-      location: formData.location,
-      description: formData.description,
-    };
-
-    if (file) {
-      payload.image = file;
-    }
+    if (!hasRange || rangeError) return;
+    const payload = file ? { ...formData, image: file } : formData;
 
     if (initialData) {
       onUpdate(initialData._id, payload);
@@ -103,7 +88,6 @@ const CreateEventModal = ({ isOpen, onClose, onCreate, onUpdate, isCreating, ini
   ];
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={initialData ? "Edit Event" : "Create New Event"}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <Input 
             label="Event Title" 
@@ -115,46 +99,40 @@ const CreateEventModal = ({ isOpen, onClose, onCreate, onUpdate, isCreating, ini
         />
         
         <div className="grid grid-cols-1 min-[440px]:grid-cols-2 gap-4">
-            <Select 
-                label="Category" 
-                name="category"
-                value={formData.category}
-                onChange={handleSelectChange} // Select component might need specific handling depending on implementation, creating generic handler
+            <Select
+                label="Category"
+                name="type"
+                value={formData.type}
+                onChange={handleChange}
                 options={categoryOptions}
             />
-            <Input 
-                label="Date" 
-                name="date" 
-                type="date"
-                value={formData.date} 
+            <Input
+                label="Location"
+                name="location"
+                value={formData.location}
                 onChange={handleChange}
-                required
-            />
-        </div>
-
-        <div className="grid grid-cols-1 min-[440px]:grid-cols-2 gap-4">
-            <Input 
-                label="Time" 
-                name="time" 
-                type="time"
-                value={formData.time} 
-                onChange={handleChange}
-                required
-            />
-             <Input 
-                label="Location" 
-                name="location" 
-                value={formData.location} 
-                onChange={handleChange} 
                 placeholder="Ex: Main Auditorium"
                 required
             />
         </div>
 
+        <div className="grid grid-cols-1 min-[440px]:grid-cols-2 gap-4">
+            <Input label="Start Date" aria-label="Start Date" name="startDate" type="date"
+              value={startDate} onChange={handleChange} required />
+            <Input label="Start Time" aria-label="Start Time" name="startTime" type="time"
+              value={startTime} onChange={handleChange} required />
+            <Input label="End Date" aria-label="End Date" name="endDate" type="date"
+              value={endDate} min={startDate} onChange={handleChange} required />
+            <Input label="End Time" aria-label="End Time" name="endTime" type="time"
+              value={endTime} onChange={handleChange} required />
+        </div>
+        {rangeError && <p role="alert" className="text-sm text-red-600">The event must end after it starts.</p>}
+
         <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
             <textarea
                 name="description"
+                required
                 value={formData.description}
                 onChange={handleChange}
                 className="w-full rounded-xl border border-gray-300 bg-white shadow-sm focus:border-(--pine) focus:ring-(--pine) min-h-[100px]"
@@ -208,8 +186,7 @@ const CreateEventModal = ({ isOpen, onClose, onCreate, onUpdate, isCreating, ini
             <Button type="submit" isLoading={isCreating}>{initialData ? 'Save Changes' : 'Create Event'}</Button>
         </div>
       </form>
-    </Modal>
   );
-};
+}
 
 export default CreateEventModal;

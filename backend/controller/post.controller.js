@@ -3,7 +3,7 @@ const Post = require("../models/Post");
 const formidable = require("formidable");
 const { IncomingForm } = formidable;
 const cloudinary = require("../config/cloudinary");
-const { storedAsset, saveWithReplacement } = require("../services/media.service");
+const { storedAsset, cleanupAsset, saveWithReplacement } = require("../services/media.service");
 const fs = require("fs");
 
 exports.createPost = async (req, res) => {
@@ -153,13 +153,14 @@ exports.toggleLikePost = async (req, res) => {
     if (isLiked) {
       post.likes.pull(userId);
     } else {
-      post.likes.push(userId);
+      post.likes.addToSet(userId);
     }
 
     await post.save();
 
     res.status(200).json({
       msg: isLiked ? "Post unliked" : "Post liked",
+      liked: !isLiked,
       likesCount: post.likes.length,
     });
   } catch (err) {
@@ -174,25 +175,22 @@ exports.deletePost = async (req, res) => {
   try {
     const { postId } = req.params;
 
-    const post = await Post.findById(postId);
-
+    // Only the request that removes the post gets its current media ID.
+    const post = await Post.findOneAndDelete({ _id: postId, authorId: req.user._id });
     if (!post) {
+      if (await Post.exists({ _id: postId })) {
+        return res.status(403).json({ msg: "Not authorized to delete this post" });
+      }
       return res.status(404).json({ msg: "Post not found" });
     }
 
-    if (post.authorId.toString() !== req.user._id.toString()) {
-      return res
-        .status(403)
-        .json({ msg: "Not authorized to delete this post" });
+    try {
+      await Comment.deleteMany({ postId });
+    } catch (error) {
+      // The post is already gone. Keep the ID for a cleanup retry.
+      console.warn("Post comment cleanup failed", { postId, code: error.code });
     }
-
-    if (post.public_id) {
-      await cloudinary.uploader.destroy(post.public_id);
-    }
-
-    await Comment.deleteMany({ postId });
-
-    await post.deleteOne();
+    await cleanupAsset(storedAsset(post.public_id, post.imageUrl));
 
     res.status(200).json({
       msg: "Post deleted successfully",

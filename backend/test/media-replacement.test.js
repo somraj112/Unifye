@@ -45,7 +45,7 @@ const cases = {
 };
 
 // Exercise the actual multipart parsers and Mongoose save logic without external services.
-async function edit(t, spec, scenario, overrides = {}) {
+async function edit(t, spec, scenario, overrides = {}, fields = {}) {
   const { Model, handler, field, text, record } = spec;
   const calls = [];
   const stored = new Model({ collegeId: "test", ...record, ...overrides }).toObject();
@@ -84,6 +84,7 @@ async function edit(t, spec, scenario, overrides = {}) {
 
   const form = new FormData();
   form.set(text, "Edited");
+  for (const [key, value] of Object.entries(fields)) form.set(key, value);
   if (scenario !== "text only") {
     form.set(field, new Blob(["png"], { type: "image/png" }), "new.png");
   }
@@ -105,8 +106,8 @@ async function edit(t, spec, scenario, overrides = {}) {
     };
     Promise.resolve(handler(req, res)).catch(reject);
   });
-  const id = Model === Note ? stored.attachments[0].public_id : stored.public_id;
-  const url = Model === Note ? stored.attachments[0].fileUrl : stored.avatarUrl || stored.imageUrl;
+  const id = Model === Note ? stored.attachments[0]?.public_id : stored.public_id;
+  const url = Model === Note ? stored.attachments[0]?.fileUrl : stored.avatarUrl || stored.imageUrl;
   return { ...response, calls, id, url, warnings: warnings.mock.callCount() };
 }
 
@@ -150,6 +151,30 @@ for (const spec of Object.values(cases)) {
     assert.equal(result.url, original);
   });
 }
+
+const linkOnly = { attachments: [], externalLink: "https://example.invalid/notes" };
+
+test("Clearing a note's only link without a replacement returns 400 before writing", async t => {
+  const result = await edit(t, cases.note, "text only", linkOnly, { externalLink: "   " });
+  assert.equal(result.status, 400);
+  assert.match(result.body.msg, /file.*link/i);
+  assert.deepEqual(result.calls, []);
+});
+
+test("A metadata-only edit preserves a note's link", async t => {
+  const result = await edit(t, cases.note, "text only", linkOnly);
+  assert.equal(result.status, 200);
+  assert.equal(result.body.note.externalLink, linkOnly.externalLink);
+  assert.deepEqual(result.calls, ["save"]);
+});
+
+test("An uploaded file replaces a note's link", async t => {
+  const result = await edit(t, cases.note, "success", linkOnly, { externalLink: "" });
+  assert.equal(result.status, 200);
+  assert.equal(result.body.note.externalLink, "");
+  assert.equal(result.url, replacement);
+  assert.deepEqual(result.calls, ["upload", "save"]);
+});
 
 test("Note cleanup handles both current and legacy PDFs", async t => {
   const attachments = ["image", "raw"].map(type => ({

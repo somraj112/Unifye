@@ -29,6 +29,7 @@ const marketItemSchema = new mongoose.Schema(
         type: String,
       },
     ],
+    imagePublicIds: [String],
 
     status: {
       type: String,

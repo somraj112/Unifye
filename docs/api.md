@@ -34,7 +34,7 @@ The local API starts at `http://localhost:5001`. [Express](../backend/index.js) 
 | GET | `/posts` | Newest first with author summaries and `commentCount`. Defaults to 10 posts, maximum 50. |
 | POST | `/posts` | **Form** with required `content` and optional `image`. |
 | PUT | `/posts/:postId` | **Form** with replacement `content` and/or `image`. |
-| PATCH | `/posts/:postId/like` | Toggles the user's like and returns `{ msg, likesCount }`. |
+| PATCH | `/posts/:postId/like` | Toggles the user's like and returns `{ msg, liked, likesCount }`. |
 | DELETE | `/posts/:postId` | Removes the post and its comments. |
 | GET | `/comments/posts/:postId/comments` | Comments for the post, oldest first. |
 | POST | `/comments/posts/:postId/comments` | Send `content` to add a comment. |
@@ -67,6 +67,8 @@ Without `cursor`, the endpoint returns an array. It accepts a one-based `page` a
 
 Creation requires `title`, `description`, `startDate`, `endDate`, `startTime`, `endTime`, `type` and `location`. Optional fields are `image`, `maxParticipants` and `requirements`. The upcoming filter compares `endDate` alone with the current instant. There is no registration endpoint.
 
+Send dates as `YYYY-MM-DD` and times as `HH:mm`. New or rescheduled events require an end after the start, including overnight and multi-day events. Metadata edits can preserve an older event's identical start and end. A partial update uses stored values for omitted fields.
+
 ## Notes
 
 | Method | Path | Input and result |
@@ -76,7 +78,7 @@ Creation requires `title`, `description`, `startDate`, `endDate`, `startTime`, `
 | PATCH | `/notes/:noteId` | **Form** with changed fields. A new `file` replaces existing attachments. |
 | DELETE | `/notes/:noteId` | Removes the uploader's note and attempts attachment cleanup. |
 
-Use one PDF or image up to 15 MiB. Send comma-separated tags when using a single text field.
+Use one PDF or image up to 15 MiB. Send comma-separated tags when using a single text field. Omit `externalLink` to keep the link during a metadata edit. Clearing a note's only link requires a file in the same request. Otherwise the API returns 400 and leaves the original note intact.
 
 ## Marketplace and Lost & Found
 
@@ -109,6 +111,8 @@ After consent, read the ticket from the `calendarTicket` fragment, submit it onc
 For `GET /schedule`, pass `start` and `end` together as ISO timestamps. The end is exclusive. A request can span up to 62 days. Omitting both parameters requests the 31 days before and after the current time. The API follows Google's page tokens for each range.
 
 Use a Calendar event ID here. Campus event IDs from `/events` belong to MongoDB. To check a newly created event, navigate to its date in Schedule.
+
+All-day events use `startDate` and `endDate` in `YYYY-MM-DD` format. The API end is exclusive, so an event covering February 15 only ends on February 16. The editor shows the last included day and handles that conversion. Mixed date-only and timed fields return 400. Timed events use ISO timestamps as shown below.
 
 ```json
 {

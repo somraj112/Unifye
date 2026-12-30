@@ -12,6 +12,7 @@ const PostCard = ({ post, onDelete, onEdit }) => {
   const isLikedByMe = post.likes && user ? post.likes.includes(user._id) : false;
   const [liked, setLiked] = useState(isLikedByMe);
   const [likeCount, setLikeCount] = useState(post.likes?.length || 0);
+  const [liking, setLiking] = useState(false);
   
   // Options & Edit state
   const [showOptions, setShowOptions] = useState(false);
@@ -34,15 +35,20 @@ const PostCard = ({ post, onDelete, onEdit }) => {
   const isAuthor = user && authorId === user._id;
 
   const handleLike = async () => {
+    if (liking) return;
+    setLiking(true);
+    setLiked(!liked);
+    setLikeCount(Math.max(0, likeCount + (liked ? -1 : 1)));
     try {
-        setLiked(!liked);
-        setLikeCount(liked ? likeCount - 1 : likeCount + 1);
-        await feedService.likePost(post._id || post.id);
+      const result = await feedService.likePost(post._id || post.id);
+      if (typeof result.liked === 'boolean') setLiked(result.liked);
+      if (Number.isInteger(result.likesCount)) setLikeCount(Math.max(0, result.likesCount));
     } catch {
-        // Revert on failure
-        setLiked(!liked);
-        setLikeCount(liked ? likeCount + 1 : likeCount - 1);
-        toast.error("Failed to like post");
+      setLiked(liked);
+      setLikeCount(likeCount);
+      toast.error("Could not update your like. Try again.");
+    } finally {
+      setLiking(false);
     }
   };
 
@@ -257,6 +263,7 @@ const PostCard = ({ post, onDelete, onEdit }) => {
             <button 
                 aria-label="Like post"
                 aria-pressed={liked}
+                disabled={liking}
                 onClick={handleLike}
                 className={`flex items-center space-x-2 text-sm font-medium transition-colors ${liked ? 'text-(--clay)' : 'text-gray-500 hover:text-(--clay)'}`}
             >

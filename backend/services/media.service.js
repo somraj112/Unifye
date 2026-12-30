@@ -6,6 +6,26 @@ function storedAsset(public_id, url) {
   return { public_id, resource_type };
 }
 
+// Older listings and reports saved only the secure_url returned by Cloudinary.
+// Recover an ID only for an untransformed image in the app's own upload folder.
+function legacyImageId(url, folder) {
+  const cloud = cloudinary.config().cloud_name;
+  if (!cloud || !url) return;
+  try {
+    const { origin, pathname } = new URL(url);
+    const prefix = `/${cloud}/image/upload/`;
+    if (origin !== "https://res.cloudinary.com" || !pathname.startsWith(prefix)) return;
+    const path = pathname.slice(prefix.length).replace(/^v\d+\//, "");
+    if (!path.startsWith(folder + "/")) return;
+    const filename = path.slice(folder.length + 1);
+    const match = /^([\w-]+)\.[a-z0-9]+$/i.exec(filename);
+    if (match) return folder + "/" + match[1];
+  } catch {
+    // A malformed legacy URL cannot identify an asset safely.
+    return;
+  }
+}
+
 async function cleanupAsset({ public_id, resource_type = "image" }) {
   if (!public_id) return;
   try {
@@ -51,4 +71,4 @@ async function saveImageChange(document, field, file) {
   await saveWithReplacement(document, storedAsset(file.filename, file.path), [previous]);
 }
 
-module.exports = { storedAsset, cleanupAsset, saveWithReplacement, saveImageChange };
+module.exports = { storedAsset, legacyImageId, cleanupAsset, saveWithReplacement, saveImageChange };

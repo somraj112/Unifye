@@ -7,6 +7,9 @@ const {
 const { startConnection, acceptCallback, finishConnection } = require("../services/googleAuth.service");
 
 function scheduleError(res, error, operation) {
+  if (error.cause === "INVALID_ALL_DAY_RANGE") {
+    return res.status(400).json({ msg: "Provide valid all-day dates with an exclusive end after the start." });
+  }
   const status = error.response?.status;
   const googleError = error.response?.data?.error;
   const reason = googleError?.errors?.[0]?.reason;

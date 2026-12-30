@@ -17,6 +17,36 @@ const storage = new CloudinaryStorage({
 const upload = multer({ storage }).single("image");
 const receiveImage = promisify(upload);
 
+// Event dates are stored separately from the campus clock time. Compare
+// calendar days in UTC so the server's time zone cannot shift the date.
+function eventTime(date, time) {
+  if (typeof time !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return null;
+  if (!(date instanceof Date) && typeof date !== "string") return null;
+  const value = new Date(date);
+  if (!Number.isFinite(value.getTime())) return null;
+  const day = value.toISOString().slice(0, 10);
+  if (typeof date === "string" && date.split("T")[0] !== day) return null;
+  return day + "T" + time;
+}
+
+function validRange(fields, existing) {
+  const start = eventTime(fields.startDate ?? existing?.startDate, fields.startTime ?? existing?.startTime);
+  const end = eventTime(fields.endDate ?? existing?.endDate, fields.endTime ?? existing?.endTime);
+  if (!start || !end) return false;
+  // Older clients duplicated the start for the end. Preserve those records
+  // during unrelated edits, but require a positive duration for new times.
+  return start < end || (existing && start === end &&
+    start === eventTime(existing.startDate, existing.startTime) &&
+    end === eventTime(existing.endDate, existing.endTime));
+}
+
+async function rejectRange(req, res, existing) {
+  if (req.file && req.file.filename !== existing?.public_id) {
+    await cleanupAsset({ public_id: req.file.filename });
+  }
+  return res.status(400).json({ msg: "Enter valid dates and times. The event must end after it starts." });
+}
+
 exports.createEvent = (req, res) => {
   upload(req, res, async (err) => {
     if (err) {
@@ -30,9 +60,7 @@ exports.createEvent = (req, res) => {
         return res.status(400).json({ msg: "All required event fields must be provided" });
       }
 
-      if (new Date(endDate) < new Date(startDate)) {
-        return res.status(400).json({ msg: "End date cannot be before start date" });
-      }
+      if (!validRange(req.body)) return rejectRange(req, res);
 
       let imageUrl = "";
       let public_id = "";
@@ -136,6 +164,8 @@ exports.updateEvent = async (req, res) => {
     }
 
     const { title, description, startDate, endDate, startTime, endTime, type, location, maxParticipants, requirements } = req.body;
+
+    if (!validRange(req.body, event)) return rejectRange(req, res, event);
 
     if (title) event.title = title;
     if (description) event.description = description;

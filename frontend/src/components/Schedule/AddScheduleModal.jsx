@@ -1,82 +1,58 @@
-import React, { useState } from 'react';
 import Modal from '../ui/Modal';
 import Input from '../ui/Input';
 import Button from '../ui/Button';
 import { Calendar, Clock, AlignLeft, Type, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
+function localDateTime(value) {
+  if (!value) return '';
+  if (typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value)) return value;
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString();
+}
+
+// FullCalendar and Google use an exclusive end. The editor shows the last
+// included day. Use calendar arithmetic so a DST change cannot shift a date.
+function shiftDay(value, days) {
+  const date = new Date(value + 'T00:00:00Z');
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
 const AddScheduleModal = ({ isOpen, onClose, onCreate, onUpdate, onDelete, isCreating, initialData }) => {
-  const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    startDate: '',
-    startTime: '',
-    endDate: '',
-    endTime: ''
-  });
-
-  React.useEffect(() => {
-    if (initialData && isOpen) {
-      // Parse ISO dates back into local YYYY-MM-DD and HH:mm
-      const start = new Date(initialData.start);
-      const end = new Date(initialData.end);
-      
-      const toLocalISOString = (date) => {
-        const offset = date.getTimezoneOffset() * 60000;
-        return new Date(date.getTime() - offset).toISOString().slice(0, 16);
-      };
-
-      const startLocal = toLocalISOString(start);
-      const endLocal = toLocalISOString(end);
-
-      setFormData({
-        title: initialData.title || '',
-        description: initialData.extendedProps?.description || '',
-        startDate: startLocal.split('T')[0],
-        startTime: startLocal.split('T')[1],
-        endDate: endLocal.split('T')[0],
-        endTime: endLocal.split('T')[1],
-      });
-    } else {
-      setFormData({
-        title: '',
-        description: '',
-        startDate: '',
-        startTime: '',
-        endDate: '',
-        endTime: ''
-      });
-    }
-  }, [initialData, isOpen]);
-
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
+  const allDay = initialData?.allDay;
+  const start = initialData?.startStr || localDateTime(initialData?.start);
+  const end = initialData?.endStr || localDateTime(initialData?.end);
+  const firstDay = start.slice(0, 10);
+  const lastDay = allDay ? (end ? shiftDay(end.slice(0, 10), -1) : firstDay) : end.slice(0, 10);
 
   const handleSubmit = (e) => {
     e.preventDefault();
     
-    // Basic validation
-    if (!formData.title || !formData.startDate || !formData.startTime || !formData.endDate || !formData.endTime) {
+    const { title, description, startDate, endDate, startTime, endTime } = Object.fromEntries(new FormData(e.currentTarget));
+    if (!title || !startDate || !endDate || (!allDay && (!startTime || !endTime))) {
       toast.error('Please fill in all required fields');
       return;
     }
 
-    // Combine date and time to ISO strings
-    const startDateTime = new Date(`${formData.startDate}T${formData.startTime}`).toISOString();
-    const endDateTime = new Date(`${formData.endDate}T${formData.endTime}`).toISOString();
-
-    if (new Date(startDateTime) >= new Date(endDateTime)) {
-      toast.error('End time must be after start time');
-      return;
+    const payload = { title, description };
+    if (allDay) {
+      if (endDate < startDate) {
+        toast.error('The last day cannot be before the first day');
+        return;
+      }
+      payload.startDate = startDate;
+      payload.endDate = shiftDay(endDate, 1);
+    } else {
+      const from = new Date(`${startDate}T${startTime}`);
+      const to = new Date(`${endDate}T${endTime}`);
+      if (!(from < to)) {
+        toast.error('End time must be after start time');
+        return;
+      }
+      payload.startDateTime = from.toISOString();
+      payload.endDateTime = to.toISOString();
     }
-
-    const payload = {
-      title: formData.title,
-      description: formData.description,
-      startDateTime,
-      endDateTime
-    };
 
     if (initialData) {
       onUpdate(initialData.id, payload);
@@ -87,57 +63,54 @@ const AddScheduleModal = ({ isOpen, onClose, onCreate, onUpdate, onDelete, isCre
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={initialData ? "Edit Schedule" : "Add Schedule"}>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form key={initialData?.id} onSubmit={handleSubmit} className="space-y-4">
         <Input
           label="Title"
           name="title"
-          value={formData.title}
-          onChange={handleChange}
+          defaultValue={initialData?.title}
           placeholder="e.g., Team Meeting"
           icon={Type}
           required
         />
         
+        {allDay && <p className="text-sm text-gray-600">All-day event</p>}
         <div className="grid grid-cols-1 min-[440px]:grid-cols-2 gap-4">
           <Input
-            label="Start Date"
+            label={allDay ? 'First day' : 'Start Date'}
             name="startDate"
             type="date"
-            value={formData.startDate}
-            onChange={handleChange}
+            defaultValue={firstDay}
             icon={Calendar}
             required
           />
-          <Input
-            label="Start Time"
-            name="startTime"
-            type="time"
-            value={formData.startTime}
-            onChange={handleChange}
-            icon={Clock}
-            required
-          />
-        </div>
-
-        <div className="grid grid-cols-1 min-[440px]:grid-cols-2 gap-4">
+          {!allDay && (
             <Input
-              label="End Date"
-              name="endDate"
-              type="date"
-              value={formData.endDate}
-              onChange={handleChange}
-              icon={Calendar}
+              label="Start Time"
+              name="startTime"
+              type="time"
+              defaultValue={start.slice(11, 16)}
+              icon={Clock}
               required
             />
+          )}
+          <Input
+            label={allDay ? 'Last day' : 'End Date'}
+            name="endDate"
+            type="date"
+            defaultValue={lastDay}
+            icon={Calendar}
+            required
+          />
+          {!allDay && (
             <Input
               label="End Time"
               name="endTime"
               type="time"
-              value={formData.endTime}
-              onChange={handleChange}
+              defaultValue={end.slice(11, 16)}
               icon={Clock}
               required
             />
+          )}
         </div>
 
         <div>
@@ -148,8 +121,7 @@ const AddScheduleModal = ({ isOpen, onClose, onCreate, onUpdate, onDelete, isCre
              </div>
              <textarea
                 name="description"
-                value={formData.description}
-                onChange={handleChange}
+                defaultValue={initialData?.extendedProps?.description}
                 placeholder="Optional description"
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-(--pine) focus:border-(--pine) min-h-[100px]"
              />

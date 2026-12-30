@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import SchedulePage from '../src/components/Schedule/SchedulePage';
+import AddScheduleModal from '../src/components/Schedule/AddScheduleModal';
 import Schedule from '../src/pages/Schedule';
 import scheduleService from '../src/services/schedule.service';
 import api from '../src/services/api';
@@ -19,6 +20,7 @@ afterEach(() => {
   cleanup();
   sessionStorage.clear();
   api.defaults.adapter = originalAdapter;
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -106,4 +108,61 @@ it('requests the visible week, cancels stale results and loads the selected mont
   expect(Date.parse(month.end) - Date.parse(month.start)).toBeGreaterThan(27 * 86400000);
   await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
   expect(screen.queryByText('Connect Google Calendar')).toBeNull();
+});
+
+it('keeps a single-day Google event all day when only its title changes', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2030, 11, 31, 12));
+  const event = {
+    id: 'winter', summary: 'Holiday', description: 'No classes',
+    start: { date: '2030-12-31' }, end: { date: '2031-01-01' },
+  };
+  const adapter = vi.fn(async req => ({ data: req.method === 'get' ? [event] : {} }));
+  api.defaults.adapter = adapter;
+  render(<MemoryRouter><SchedulePage /></MemoryRouter>);
+  fireEvent.click(await screen.findByText('Holiday'));
+  const form = screen.getByRole('dialog');
+  expect(form.querySelector('input[type="time"]')).toBeNull();
+  expect(form.querySelector('[name="startDate"]').value).toBe('2030-12-31');
+  expect(form.querySelector('[name="endDate"]').value).toBe('2030-12-31');
+  fireEvent.change(screen.getByDisplayValue('Holiday'), { target: { value: 'Winter break' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  const [update] = adapter.mock.calls.find(([req]) => req.method === 'put');
+  expect(update.url).toBe('/schedule/winter');
+  expect(JSON.parse(update.data)).toEqual({
+    title: 'Winter break', description: 'No classes', startDate: '2030-12-31', endDate: '2031-01-01',
+  });
+});
+
+it('shows the last included day, prevents reversed dates and writes the next day as the end', () => {
+  const update = vi.fn();
+  const event = {
+    id: 'camp', title: 'Camp', allDay: true,
+    start: new Date(2028, 1, 28), end: new Date(2028, 2, 1),
+  };
+  render(<AddScheduleModal isOpen initialData={event} onUpdate={update} />);
+  const end = screen.getByDisplayValue('2028-02-29');
+  const save = screen.getByRole('button', { name: 'Save Changes' });
+  fireEvent.change(end, { target: { value: '2028-02-27' } });
+  fireEvent.click(save);
+  expect(update).not.toHaveBeenCalled();
+  fireEvent.change(end, { target: { value: '2028-03-12' } });
+  fireEvent.click(save);
+  expect(update).toHaveBeenCalledWith('camp', {
+    title: 'Camp', description: '', startDate: '2028-02-28', endDate: '2028-03-13',
+  });
+});
+
+it('still sends timed edits as instants in the browser time zone', () => {
+  const update = vi.fn();
+  const start = new Date(2031, 3, 2, 9, 30);
+  const end = new Date(2031, 3, 2, 10, 30);
+  const event = { id: 'class', title: 'Class', allDay: false, start, end };
+  render(<AddScheduleModal isOpen initialData={event} onUpdate={update} />);
+  expect(screen.getByDisplayValue('09:30')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+  expect(update).toHaveBeenCalledWith('class', {
+    title: 'Class', description: '', startDateTime: start.toISOString(), endDateTime: end.toISOString(),
+  });
 });

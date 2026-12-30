@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Modal from '../ui/Modal';
 import Input from '../ui/Input';
 import Button from '../ui/Button';
@@ -6,45 +6,25 @@ import { UploadCloud, Paperclip, Link as LinkIcon, File as FileIcon } from 'luci
 
 const SEMESTER_OPTIONS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
 
-const UploadNoteModal = ({ isOpen, onClose, onUpload, onUpdate, isUploading, editNote }) => {
+const UploadNoteModal = props => props.isOpen
+  ? <NoteForm key={props.editNote?._id ?? 'new'} {...props} />
+  : null;
+
+const NoteForm = ({ onClose, onUpload, onUpdate, isUploading, editNote }) => {
   const isEditMode = !!editNote;
-  const [uploadType, setUploadType] = useState('file'); // 'file' or 'link'
-
-  const [formData, setFormData] = useState({
-    title: '',
-    subject: '',
-    semester: '',
-    tags: '',
+  const [uploadType, setUploadType] = useState(editNote?.externalLink ? 'link' : 'file');
+  const [formData, setFormData] = useState(() => ({
+    title: editNote?.title || '',
+    subject: editNote?.subject || '',
+    semester: editNote?.semester === 'N/A' ? '' : editNote?.semester || '',
+    tags: (editNote?.tags || []).join(', '),
     file: null,
-    externalLink: '',
-  });
-
-  // Pre-fill form when editing
-  useEffect(() => {
-    if (isOpen) {
-      if (editNote) {
-        setFormData({
-          title: editNote.title || '',
-          subject: editNote.subject || '',
-          semester: editNote.semester !== 'N/A' ? editNote.semester : '',
-          tags: (editNote.tags || []).join(', '),
-          file: null,
-          externalLink: editNote.externalLink || '',
-        });
-        setUploadType(editNote.externalLink ? 'link' : 'file');
-      } else {
-        setFormData({ 
-          title: '', 
-          subject: '', 
-          semester: '', 
-          tags: '', 
-          file: null, 
-          externalLink: '' 
-        });
-        setUploadType('file');
-      }
-    }
-  }, [isOpen, editNote]);
+    externalLink: editNote?.externalLink || '',
+  }));
+  const existingAttachment = editNote?.attachments?.[0];
+  const missingSource = uploadType === 'file'
+    ? !existingAttachment && !formData.file
+    : !formData.externalLink.trim();
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -57,13 +37,14 @@ const UploadNoteModal = ({ isOpen, onClose, onUpload, onUpdate, isUploading, edi
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (missingSource || isUploading) return;
     const tagsArray = formData.tags.split(',').map(t => t.trim()).filter(Boolean);
     
     // Clear the other field based on selected type
     const payload = { 
       ...formData, 
       tags: tagsArray,
-      externalLink: uploadType === 'link' ? formData.externalLink : '',
+      externalLink: uploadType === 'link' ? formData.externalLink.trim() : '',
       file: uploadType === 'file' ? formData.file : null
     };
 
@@ -74,10 +55,8 @@ const UploadNoteModal = ({ isOpen, onClose, onUpload, onUpdate, isUploading, edi
     }
   };
 
-  const existingAttachment = editNote?.attachments?.[0];
-
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={isEditMode ? 'Edit Note' : 'Upload Note'}>
+    <Modal isOpen onClose={onClose} title={isEditMode ? 'Edit Note' : 'Upload Note'}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Input type selection */}
         <div className="flex p-1 bg-gray-100 rounded-xl mb-4">
@@ -161,7 +140,7 @@ const UploadNoteModal = ({ isOpen, onClose, onUpload, onUpdate, isUploading, edi
         ) : (
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              {isEditMode ? 'Replace File (optional)' : 'File'}
+              {existingAttachment ? 'Replace File (optional)' : 'File (required)'}
             </label>
 
             {/* Show existing file when editing */}
@@ -185,6 +164,7 @@ const UploadNoteModal = ({ isOpen, onClose, onUpload, onUpdate, isUploading, edi
                       id="file-upload"
                       name="file-upload"
                       type="file"
+                      required={missingSource}
                       accept=".pdf,image/*"
                       className="sr-only"
                       onChange={handleFileChange}
@@ -208,7 +188,7 @@ const UploadNoteModal = ({ isOpen, onClose, onUpload, onUpdate, isUploading, edi
           <Button
             type="submit"
             isLoading={isUploading}
-            disabled={isEditMode ? false : (uploadType === 'file' ? !formData.file : !formData.externalLink)}
+            disabled={missingSource}
           >
             {isEditMode ? 'Save Changes' : 'Upload'}
           </Button>

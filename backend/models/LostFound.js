@@ -34,6 +34,11 @@ const lostFoundSchema = new mongoose.Schema(
       default: "",
     },
 
+    public_id: {
+      type: String,
+      default: "",
+    },
+
     status: {
       type: String,
       enum: ["open", "resolved"],

@@ -13,21 +13,21 @@ import toast from 'react-hot-toast';
 const Marketplace = () => {
   const { items, loading, filter: activeCategory, setFilter: setActiveCategory, refresh } =
     useFilteredList(marketService.getItems, 'All', 'Failed to fetch market items');
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isListing, setIsListing] = useState(false);
+  const [dialog, setDialog] = useState(null);
 
   const handleSellItem = async (itemData) => {
-    setIsListing(true);
+    // A user can close this dialog and start a new draft during the upload.
+    const pending = { saving: true };
+    setDialog(pending);
     try {
         await marketService.listItem(itemData);
         toast.success("Item listed successfully!");
-        setIsModalOpen(false);
+        setDialog(current => current === pending ? null : current);
         refresh();
     } catch (error) {
         console.error("Failed to list item", error);
         toast.error("Failed to list item");
-    } finally {
-        setIsListing(false);
+        setDialog(current => current === pending ? dialog : current);
     }
   };
   
@@ -55,7 +55,7 @@ const Marketplace = () => {
       {/* Header */}
       <div className="flex justify-between items-center mb-5 md:mb-8">
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Market</h1>
-        <Button icon={Plus} onClick={() => setIsModalOpen(true)}>Sell</Button>
+        <Button icon={Plus} onClick={() => setDialog({ saving: false })}>Sell</Button>
       </div>
 
       {/* Filters */}
@@ -90,11 +90,11 @@ const Marketplace = () => {
         />
       )}
 
-      <SellItemModal 
-        isOpen={isModalOpen} 
-        onClose={() => setIsModalOpen(false)} 
+      <SellItemModal
+        isOpen={!!dialog}
+        onClose={() => setDialog(null)}
         onSell={handleSellItem}
-        isListing={isListing}
+        isListing={dialog?.saving}
       />
     </div>
   );

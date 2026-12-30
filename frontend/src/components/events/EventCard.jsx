@@ -1,23 +1,26 @@
-import React from 'react';
-import { Calendar, MapPin, Trash2, Edit2, MoreVertical } from 'lucide-react';
+import { Calendar, MapPin, Trash2, Edit2 } from 'lucide-react';
 import Card from '../ui/Card';
 import Badge from '../ui/Badge';
 import Button from '../ui/Button';
+
+// Campus dates and clock times are separate fields. Local time zone
+// conversion of midnight UTC would show the previous day in some locations.
+const day = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
+
+function eventRange({ startDate, startTime, endDate, endTime }) {
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+  if (!Number.isFinite(start.getTime()) || !startTime) return 'Time unavailable';
+  const first = day.format(start) + ' at ' + startTime;
+  if (!Number.isFinite(end.getTime()) || !endTime) return first;
+  if (day.format(start) !== day.format(end)) return first + ' – ' + day.format(end) + ' at ' + endTime;
+  return startTime === endTime ? first : first + ' – ' + endTime;
+}
 
 const EventCard = ({ event, currentUser, onRegister, onEdit, onDelete }) => {
   const isCreator = currentUser && event.createdBy && 
     (currentUser._id === event.createdBy._id || currentUser._id === event.createdBy);
 
-  const [showOptions, setShowOptions] = React.useState(false);
-
-  const formatDate = (dateString, timeString) => {
-      try {
-          const date = new Date(dateString);
-          return `${date.toLocaleDateString()} at ${timeString}`;
-      } catch (e) {
-          return dateString;
-      }
-  };
   return (
     <Card noPadding className="h-full flex flex-col">
       {/* Image Section */}
@@ -59,7 +62,7 @@ const EventCard = ({ event, currentUser, onRegister, onEdit, onDelete }) => {
         <div className="space-y-2 mb-6">
             <div className="flex items-center text-gray-500 text-sm">
                 <Calendar size={16} className="mr-2.5 text-(--clay) min-w-[16px]" />
-                <span>{formatDate(event.startDate, event.startTime)}</span>
+                <span>{eventRange(event)}</span>
             </div>
             <div className="flex items-center text-gray-500 text-sm">
                 <MapPin size={16} className="mr-2.5 text-(--clay)" />
