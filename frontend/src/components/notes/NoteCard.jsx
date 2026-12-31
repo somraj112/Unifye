@@ -7,7 +7,6 @@ const NoteCard = ({ note, currentUser, onEdit, onDelete }) => {
   const attachment = note.attachments?.[0];
   const externalLink = note.externalLink;
   const isPdf = attachment?.fileType === 'pdf';
-  const isImage = attachment?.fileType === 'image';
   const isLink = !!externalLink;
   
   const isOwner = currentUser && note.uploadedBy &&

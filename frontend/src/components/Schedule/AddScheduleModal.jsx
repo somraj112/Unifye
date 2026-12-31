@@ -11,6 +11,21 @@ function localDateTime(value) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString();
 }
 
+function editedTime(day, clock, original) {
+  const local = day + 'T' + clock;
+  const matches = date => Number.isFinite(date.getTime()) && localDateTime(date).slice(0, 16) === local;
+  if (original) {
+    const previous = new Date(original);
+    if (matches(previous)) return previous; // Preserve seconds and the exact instant.
+    // During a repeated hour, prefer the original offset if it still applies.
+    const sameOffset = new Date(Date.parse(local + 'Z') + previous.getTimezoneOffset() * 60000);
+    if (matches(sameOffset)) return sameOffset;
+  }
+  // A browser shifts a nonexistent spring-forward time into the next hour.
+  const parsed = new Date(local);
+  return matches(parsed) ? parsed : null;
+}
+
 // FullCalendar and Google use an exclusive end. The editor shows the last
 // included day. Use calendar arithmetic so a DST change cannot shift a date.
 function shiftDay(value, days) {
@@ -21,8 +36,10 @@ function shiftDay(value, days) {
 
 const AddScheduleModal = ({ isOpen, onClose, onCreate, onUpdate, onDelete, isCreating, initialData }) => {
   const allDay = initialData?.allDay;
-  const start = initialData?.startStr || localDateTime(initialData?.start);
-  const end = initialData?.endStr || localDateTime(initialData?.end);
+  const originalStart = initialData?.extendedProps?.originalStart ?? initialData?.start ?? initialData?.startStr;
+  const originalEnd = initialData?.extendedProps?.originalEnd ?? initialData?.end ?? initialData?.endStr;
+  const start = localDateTime(originalStart);
+  const end = localDateTime(originalEnd);
   const firstDay = start.slice(0, 10);
   const lastDay = allDay ? (end ? shiftDay(end.slice(0, 10), -1) : firstDay) : end.slice(0, 10);
 
@@ -44,8 +61,12 @@ const AddScheduleModal = ({ isOpen, onClose, onCreate, onUpdate, onDelete, isCre
       payload.startDate = startDate;
       payload.endDate = shiftDay(endDate, 1);
     } else {
-      const from = new Date(`${startDate}T${startTime}`);
-      const to = new Date(`${endDate}T${endTime}`);
+      const from = editedTime(startDate, startTime, originalStart);
+      const to = editedTime(endDate, endTime, originalEnd);
+      if (!from || !to) {
+        toast.error('Choose a time that exists in your time zone on that date');
+        return;
+      }
       if (!(from < to)) {
         toast.error('End time must be after start time');
         return;
@@ -67,6 +88,7 @@ const AddScheduleModal = ({ isOpen, onClose, onCreate, onUpdate, onDelete, isCre
         <Input
           label="Title"
           name="title"
+          disabled={isCreating}
           defaultValue={initialData?.title}
           placeholder="e.g., Team Meeting"
           icon={Type}
@@ -78,6 +100,7 @@ const AddScheduleModal = ({ isOpen, onClose, onCreate, onUpdate, onDelete, isCre
           <Input
             label={allDay ? 'First day' : 'Start Date'}
             name="startDate"
+            disabled={isCreating}
             type="date"
             defaultValue={firstDay}
             icon={Calendar}
@@ -87,6 +110,7 @@ const AddScheduleModal = ({ isOpen, onClose, onCreate, onUpdate, onDelete, isCre
             <Input
               label="Start Time"
               name="startTime"
+              disabled={isCreating}
               type="time"
               defaultValue={start.slice(11, 16)}
               icon={Clock}
@@ -96,6 +120,7 @@ const AddScheduleModal = ({ isOpen, onClose, onCreate, onUpdate, onDelete, isCre
           <Input
             label={allDay ? 'Last day' : 'End Date'}
             name="endDate"
+            disabled={isCreating}
             type="date"
             defaultValue={lastDay}
             icon={Calendar}
@@ -105,6 +130,7 @@ const AddScheduleModal = ({ isOpen, onClose, onCreate, onUpdate, onDelete, isCre
             <Input
               label="End Time"
               name="endTime"
+              disabled={isCreating}
               type="time"
               defaultValue={end.slice(11, 16)}
               icon={Clock}
@@ -121,6 +147,7 @@ const AddScheduleModal = ({ isOpen, onClose, onCreate, onUpdate, onDelete, isCre
              </div>
              <textarea
                 name="description"
+                disabled={isCreating}
                 defaultValue={initialData?.extendedProps?.description}
                 placeholder="Optional description"
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-(--pine) focus:border-(--pine) min-h-[100px]"

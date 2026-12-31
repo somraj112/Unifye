@@ -12,7 +12,7 @@ const ProtectedRoute = () => {
   // Students who signed out land on the public landing page; anyone who simply
   // opened a protected link while logged out is sent to the login screen.
   return user ? (
-    <Outlet />
+    <Outlet key={user._id} />
   ) : (
     <Navigate to={signedOut ? '/' : '/login'} replace />
   );

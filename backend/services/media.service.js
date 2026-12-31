@@ -1,4 +1,5 @@
 const cloudinary = require("../config/cloudinary");
+const { unlink } = require("node:fs/promises");
 
 // Current PDFs are stored as images. Older PDFs used raw delivery URLs.
 function storedAsset(public_id, url) {
@@ -44,6 +45,47 @@ function isUnconfirmedWrite(error) {
     error.hasErrorLabel?.("RetryableWriteError");
 }
 
+// Formidable writes all multipart files to disk, even ones we reject or ignore.
+async function removeTempFiles(files) {
+  for (const file of Object.values(files ?? {}).flat()) {
+    if (!file?.filepath) continue;
+    try {
+      await unlink(file.filepath);
+    } catch (error) {
+      if (error.code !== "ENOENT") console.warn("Temporary upload cleanup failed", { code: error.code });
+    }
+  }
+}
+
+async function uploadFiles(files, options) {
+  const uploaded = [];
+  try {
+    for (const file of files ?? []) {
+      uploaded.push(await cloudinary.uploader.upload(file.filepath, { ...options, overwrite: false }));
+    }
+    return uploaded;
+  } catch (error) {
+    // No insert has started yet, so earlier files in this batch are safe to remove.
+    for (const asset of uploaded) await cleanupAsset(asset);
+    throw error;
+  }
+}
+
+// Keep the callback limited to the insert. A later response error must never
+// remove files that a successfully created record now references.
+async function createWithUploads(assets, create) {
+  try {
+    return await create();
+  } catch (error) {
+    if (assets.length && isUnconfirmedWrite(error)) {
+      console.warn("Unconfirmed insert, retaining uploads", { ids: assets.map(asset => asset.public_id) });
+    } else {
+      for (const asset of assets) await cleanupAsset(asset);
+    }
+    throw error;
+  }
+}
+
 async function saveWithReplacement(document, replacement, previous) {
   try {
     await document.save();
@@ -71,4 +113,7 @@ async function saveImageChange(document, field, file) {
   await saveWithReplacement(document, storedAsset(file.filename, file.path), [previous]);
 }
 
-module.exports = { storedAsset, legacyImageId, cleanupAsset, saveWithReplacement, saveImageChange };
+module.exports = {
+  storedAsset, legacyImageId, cleanupAsset, removeTempFiles, uploadFiles,
+  createWithUploads, saveWithReplacement, saveImageChange,
+};

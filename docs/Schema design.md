@@ -92,7 +92,7 @@ The participant limit is event metadata. There is no registration or attendance 
 
 Each attachment requires `fileUrl`, `fileType` and `fileName`. Its optional `public_id` defaults to an empty string. Embedded attachments have no individual `_id`.
 
-The [upload controller](../backend/controller/note.controller.js) accepts **one** PDF or image per request, up to 15 MiB. It sets `fileType` to `pdf` or `image`. Supplying a new file on an edit replaces the attachment array.
+The [upload controller](../backend/controller/note.controller.js) accepts one HTTP(S) link or one PDF or image up to 15 MiB. It sets `fileType` to `pdf` or `image`. A new file replaces the attachment array and clears the link. A new link empties the array. Older notes containing both sources return an empty attachment list without changing stored files on read.
 
 ### MarketItem
 
@@ -130,7 +130,7 @@ The [authorization service](../backend/services/googleAuth.service.js) updates o
 
 ## Media cleanup
 
-Posts, note attachments, event covers and profile photos store Cloudinary IDs. The [media service](../backend/services/media.service.js) removes the old upload only after the replacement is saved. A rejected save triggers cleanup of the new upload. If the database loses its acknowledgement, both files are retained for review. Cleanup failures are logged and can leave unused files in storage.
+Posts, note attachments, event covers and profile photos store Cloudinary IDs. The [media service](../backend/services/media.service.js) removes the old upload only after the replacement is saved. A rejected insert or replacement triggers cleanup of the new uploads. A failed Marketplace batch also removes images uploaded earlier in that request. If the database loses its acknowledgement, the service retains the files for review. Cleanup failures are logged and can leave unused files in storage.
 
 Feed, Notes, Marketplace and Lost & Found use a single MongoDB operation to check ownership and delete the record. Only the request that receives the deleted record proceeds with cleanup. A failed or unconfirmed delete leaves uploads and comments alone. If a cleanup step fails after deletion, the API logs a warning and still returns success for the completed deletion.
 

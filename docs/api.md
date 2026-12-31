@@ -75,10 +75,12 @@ Send dates as `YYYY-MM-DD` and times as `HH:mm`. New or rescheduled events requi
 | --- | --- | --- |
 | GET | `/notes` | Optional `subject`, `semester`, `tag` and `search` filters. Search matches literal text in the title, subject or tags, ignoring case. |
 | POST | `/notes` | **Form** with `title`, `subject` and either `file` or `externalLink`. Optional `semester` and `tags`. |
-| PATCH | `/notes/:noteId` | **Form** with changed fields. A new `file` replaces existing attachments. |
+| PATCH | `/notes/:noteId` | **Form** with changed fields. A new file or link replaces the previous source. |
 | DELETE | `/notes/:noteId` | Removes the uploader's note and attempts attachment cleanup. |
 
-Use one PDF or image up to 15 MiB. Send comma-separated tags when using a single text field. Omit `externalLink` to keep the link during a metadata edit. Clearing a note's only link requires a file in the same request. Otherwise the API returns 400 and leaves the original note intact.
+Choose one PDF or image up to 15 MiB, or one HTTP(S) link. Send comma-separated tags when using a single text field. Omit both source fields for a metadata-only edit. Supplying a file clears the old link. Supplying a link clears the attachments and requests cloud cleanup after the save succeeds. Even on older notes with both sources, link responses omit attachment details.
+
+The API returns 400 for an invalid link, a file and a nonempty link together, or clearing the only link without a replacement file. These requests leave the stored note intact.
 
 ## Marketplace and Lost & Found
 

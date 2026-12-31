@@ -31,8 +31,10 @@ flowchart LR
 
 1. [Signup and login](../backend/controller/user.controller.js) use bcrypt for passwords. A successful request returns a user and a 30-day JWT. The server also sets an HTTP-only `token` cookie.
 2. The [auth client](../frontend/src/services/auth.service.js) stores a single token in local storage for signup or a remembered login and in session storage for a temporary login. If the two stores disagree at startup, the app asks the student to sign in again.
-3. [AuthContext](../frontend/src/context/AuthContext.jsx) restores the account with `GET /users/me`. Axios uses the active tab's token. A change to the remembered account in another tab signs the old remembered session out. The server uses the cookie only when the Authorization header is absent.
+3. [AuthProvider](../frontend/src/context/AuthProvider.jsx) restores the account with `GET /users/me` and shares it through [AuthContext](../frontend/src/context/AuthContext.js). Axios uses the active tab's token. A change to the remembered account in another tab signs the old remembered session out. The server uses the cookie only when the Authorization header is absent.
 4. Logout immediately clears the local login and the [route guard](../frontend/src/components/ProtectedRoute.jsx) returns to the landing page. Cookie expiry requires a successful server request. There is no server-side JWT revocation list.
+
+Login and signup share one pending request per tab. Leaving either form, starting another sign-in or signing out cancels the previous attempt. Only the current attempt can store a token, set the active user and navigate to the Feed. The route guard remounts protected pages when the user ID changes so drafts stay with their author.
 
 ## Shared content
 
@@ -41,6 +43,8 @@ All signed-in users can browse posts, comments, notes, events, listings and lost
 A student can comment on or like another person's post. Edits and deletes use the owner reference on the target record. The seller controls a listing's status and the reporter controls a lost/found report's status.
 
 Notes, Events, Marketplace and Lost & Found share [useFilteredList](../frontend/src/hooks/useFilteredList.js). It cancels superseded requests and displays results only for the current filter. When a save or deletion completes, it refreshes the filter the student is viewing.
+
+Events, Notes, Schedule and Profile use [useDraftDialog](../frontend/src/hooks/useDraftDialog.js) to distinguish each opening of an editor. A pending save locks its fields and leaves Cancel available. Closing the editor does not cancel a submitted write. Its response cannot close a newer editor, even for the same item.
 
 ### Example — loading the feed
 
@@ -62,6 +66,8 @@ sequenceDiagram
 ```
 
 The [post controller](../backend/controller/post.controller.js) checks one extra row to decide whether to show **Load more**. The cursor marks the last visible post by creation time and ID. New posts can arrive or the boundary post can be deleted without shifting the next page. Publishing prepends the saved post locally. Other browsers see the post on their next refresh.
+
+[PostCard](../frontend/src/components/feed/PostCard.jsx) sends one comment at a time per post. Students can keep typing while a reply is in flight. A successful send clears only the submitted draft. Adding or removing a reply refreshes the thread and cancels the previous read.
 
 ### Uploads
 
@@ -102,7 +108,8 @@ sequenceDiagram
 ```
 
 - [Google authorization](../backend/services/googleAuth.service.js) creates an OAuth client per request. Each attempt lasts ten minutes. Only the authenticated completion step can save a grant. Refreshed credentials are saved against the original record's ID and update timestamp so a newer connection takes precedence.
-- [Calendar operations](../backend/services/schedule.service.js) fetch every page for the visible day, week or month, expand recurring events and order them by start time. Navigating to another range cancels the previous browser request. Timed writes use `Asia/Kolkata` and ISO timestamps. The [editor](../frontend/src/components/Schedule/AddScheduleModal.jsx) preserves [Google's all-day dates and exclusive end](https://developers.google.com/workspace/calendar/api/v3/reference/events) while showing students the first and last included days.
+- [Calendar operations](../backend/services/schedule.service.js) fetch every page for the visible day, week or month, expand recurring events and order them by start time. Navigating to another range cancels the previous browser request. Timed writes use `Asia/Kolkata` and ISO timestamps.
+- The [editor](../frontend/src/components/Schedule/AddScheduleModal.jsx) preserves original timestamps for unchanged fields, prefers the existing UTC offset within a repeated hour and rejects times skipped by a daylight saving change. It preserves [Google's all-day dates and exclusive end](https://developers.google.com/workspace/calendar/api/v3/reference/events) while showing students the first and last included days.
 - The [schedule controller](../backend/controller/schedule.controller.js) returns a connection prompt on reads when a grant is missing or revoked. Writes fail until the student connects. See [schedule responses](api.md#personal-schedule).
 - The [calendar page](../frontend/src/components/Schedule/SchedulePage.jsx) accepts a grouped response, but the current API returns a single personal event array. The College Schedule tab has no separate data source.
 

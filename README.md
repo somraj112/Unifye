@@ -90,7 +90,9 @@ npm --prefix frontend run lint
 npm --prefix frontend run build
 ```
 
-The [backend tests](backend/test) cover account selection, ownership, deletion and file replacement, Feed pagination, Notes validation, event duration and Google Calendar. The [frontend tests](frontend/test) exercise account switching, offline logout, overlapping filters, upload retries, failed likes, note attachments, event edits and Calendar navigation. Both suites use simulated services and run without live credentials. The frontend build writes to `frontend/dist/`.
+The [backend tests](backend/test) cover account selection, ownership, deletion, upload cleanup, Feed pagination, Notes attachment privacy, event duration and Google Calendar. The [frontend tests](frontend/test) exercise account switching, offline logout, overlapping filters, draft preservation, comment submission, upload retries, likes, note attachments, event edits and Calendar navigation. Both suites use simulated services and run without live credentials. The frontend build writes to `frontend/dist/`.
+
+The [Calendar tests](frontend/test/schedule.test.jsx) use `America/Los_Angeles` for repeated and skipped hours, so these cases run even on machines without daylight saving changes.
 
 ## Current limits
 

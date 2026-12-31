@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Heart, MessageCircle, Share2, MoreHorizontal, Trash2, Edit2, Send, X, Check } from 'lucide-react';
 import feedService from '../../services/feed.service';
 import commentService from '../../services/comment.service';
@@ -21,11 +21,15 @@ const PostCard = ({ post, onDelete, onEdit }) => {
   const [isUpdating, setIsUpdating] = useState(false);
   
   // Comments state
+  const postId = post._id || post.id;
   const [showComments, setShowComments] = useState(false);
-  const [comments, setComments] = useState([]);
-  const [newComment, setNewComment] = useState("");
+  const [{ comments, commentCount, revision }, setThread] = useState({
+    comments: [], commentCount: post.commentCount || 0, revision: 0,
+  });
+  const [draft, setDraft] = useState({ text: '' });
+  const sendPending = useRef(false);
+  const [sending, setSending] = useState(false);
   const [loadingComments, setLoadingComments] = useState(false);
-  const [commentCount, setCommentCount] = useState(post.commentCount || 0);
 
   // Full Screen Image state
   const [fullScreenImage, setFullScreenImage] = useState(false);
@@ -89,51 +93,73 @@ const PostCard = ({ post, onDelete, onEdit }) => {
       }
   };
 
-  const toggleComments = async () => {
-      setShowComments(!showComments);
-      if (!showComments && comments.length === 0) {
-          fetchComments();
-      }
+  const toggleComments = () => {
+    setShowComments(!showComments);
+    if (!showComments) setLoadingComments(true);
   };
 
-  const fetchComments = async () => {
-      setLoadingComments(true);
-      try {
-          const fetchedComments = await commentService.getComments(post._id || post.id);
-          setComments(fetchedComments);
-      } catch (error) {
-          console.error("Failed to fetch comments", error);
-      } finally {
-          setLoadingComments(false);
-      }
-  };
+  useEffect(() => {
+    if (!showComments) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    commentService.getComments(postId, { signal })
+      .then(items => {
+        if (signal.aborted) return;
+        // A save can finish in this same render batch, before effect cleanup aborts the read.
+        setThread(current => current.revision === revision
+          ? { comments: items, commentCount: items.length, revision }
+          : current);
+      })
+      .catch(() => {
+        if (!signal.aborted) toast.error('Could not refresh comments');
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoadingComments(false);
+      });
+    return () => controller.abort();
+  }, [postId, showComments, revision]);
 
   const handleAddComment = async (e) => {
-      e.preventDefault();
-      if (!newComment.trim()) return;
-
-      try {
-          const addedComment = await commentService.addComment(post._id || post.id, newComment);
-          setComments([addedComment.comment || addedComment, ...comments]); // Adjust based on actual backend response format
-          setNewComment("");
-          setCommentCount(prev => prev + 1);
-          fetchComments(); // Refresh to ensure correct populate
-      } catch (error) {
-          console.error("Failed to add comment", error);
-          toast.error("Failed to add comment");
-      }
+    e.preventDefault();
+    if (sendPending.current || !draft.text.trim()) return;
+    sendPending.current = true;
+    setSending(true);
+    try {
+      const { comment } = await commentService.addComment(postId, draft.text);
+      // The initial read may already include this reply by the time POST returns.
+      setThread(current => {
+        if (current.comments.some(item => item._id === comment._id)) return current;
+        return {
+          comments: [...current.comments, { ...comment, authorId: user }],
+          commentCount: current.commentCount + 1,
+          revision: current.revision + 1,
+        };
+      });
+      setDraft(current => current === draft ? { text: '' } : current);
+    } catch {
+      toast.error('Failed to add comment');
+    } finally {
+      sendPending.current = false;
+      setSending(false);
+    }
   };
 
   const handleDeleteComment = async (commentId) => {
-      try {
-          await commentService.deleteComment(commentId);
-          setComments(comments.filter(c => c._id !== commentId));
-          setCommentCount(prev => Math.max(0, prev - 1));
-          toast.success("Comment deleted");
-      } catch (error) {
-          console.error("Failed to delete comment", error);
-          toast.error("Failed to delete comment");
-      }
+    try {
+      await commentService.deleteComment(commentId);
+      setThread(current => {
+        const remaining = current.comments.filter(item => item._id !== commentId);
+        if (remaining.length === current.comments.length) return current;
+        return {
+          comments: remaining,
+          commentCount: Math.max(0, current.commentCount - 1),
+          revision: current.revision + 1,
+        };
+      });
+      toast.success('Comment deleted');
+    } catch {
+      toast.error('Failed to delete comment');
+    }
   };
 
   return (
@@ -290,21 +316,22 @@ const PostCard = ({ post, onDelete, onEdit }) => {
               <form onSubmit={handleAddComment} className="flex gap-2 mb-4">
                   <input 
                       type="text" 
-                      value={newComment}
-                      onChange={(e) => setNewComment(e.target.value)}
+                      value={draft.text}
+                      onChange={(e) => setDraft({ text: e.target.value })}
                       placeholder="Write a comment..."
                       className="min-w-0 flex-1 bg-gray-50 text-base sm:text-sm rounded-full px-4 py-2 border-transparent focus:bg-white focus:border-(--pine) focus:ring-1 focus:ring-(--pine) outline-none transition-all"
                   />
                   <button 
                       type="submit"
-                      disabled={!newComment.trim()}
+                      aria-label="Send comment"
+                      disabled={sending || !draft.text.trim()}
                       className="text-(--pine) p-2 disabled:opacity-50 hover:bg-(--sage) rounded-full transition-colors"
                   >
                       <Send size={18} />
                   </button>
               </form>
 
-              {loadingComments ? (
+              {loadingComments && !comments.length ? (
                   <div className="text-center py-2 text-gray-500 text-sm">Loading comments...</div>
               ) : comments.length > 0 ? (
                   <div className="space-y-3 max-h-60 overflow-y-auto pr-2">

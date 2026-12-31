@@ -1,8 +1,8 @@
 import api from './api';
 
 const commentService = {
-  getComments: async (postId) => {
-    const response = await api.get(`/comments/posts/${postId}/comments`);
+  getComments: async (postId, { signal } = {}) => {
+    const response = await api.get(`/comments/posts/${postId}/comments`, { signal });
     return response.data;
   },
 

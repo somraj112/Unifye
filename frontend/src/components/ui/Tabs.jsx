@@ -19,7 +19,7 @@ const Tabs = ({ tabs, activeTab, onTabChange, className = '' }) => {
                 : 'bg-white text-gray-600 hover:bg-(--sage) border border-gray-200'
             }`}
           >
-            {typeof tab === 'object' ? tab.label : tab}
+            {label}
           </button>
         );
       })}

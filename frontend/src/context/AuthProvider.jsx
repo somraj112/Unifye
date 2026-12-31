@@ -1,11 +1,8 @@
-import React, { createContext, useState, useEffect, useContext } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
+import { AuthContext } from './AuthContext';
 import authService from '../services/auth.service';
 import { setApiToken } from '../services/api';
-
-const AuthContext = createContext();
-
-export const useAuth = () => useContext(AuthContext);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -13,6 +10,11 @@ export const AuthProvider = ({ children }) => {
   // True once the student has explicitly signed out in this session. Used to
   // send them to the public landing page instead of the login screen.
   const [signedOut, setSignedOut] = useState(false);
+  const pending = useRef(null);
+  const cancelSignIn = useCallback(() => {
+    pending.current?.abort();
+    pending.current = null;
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -21,6 +23,7 @@ export const AuthProvider = ({ children }) => {
       if (sessionStorage.getItem('token')) return;
       // A different tab replaced or removed the remembered login.
       cancelled = true;
+      cancelSignIn();
       setApiToken(null);
       setUser(null);
       setSignedOut(true);
@@ -50,26 +53,36 @@ export const AuthProvider = ({ children }) => {
     initAuth();
     return () => {
       cancelled = true;
+      cancelSignIn();
       window.removeEventListener('storage', onStorage);
     };
-  }, []);
+  }, [cancelSignIn]);
 
-  const login = async (credentials, rememberMe) => {
-    const data = await authService.login(credentials, rememberMe);
-    setUser(data.user);
-    setSignedOut(false);
-
-    return data;
+  const authenticate = async (request, fields, remember) => {
+    cancelSignIn();
+    const attempt = new AbortController();
+    pending.current = attempt;
+    try {
+      const data = await request(fields, { signal: attempt.signal });
+      // Only the latest active form can change either the token or the UI.
+      if (attempt.signal.aborted) return null;
+      authService.saveSession(data.token, remember);
+      setUser(data.user);
+      setSignedOut(false);
+      return data;
+    } catch (error) {
+      if (attempt.signal.aborted) return null;
+      throw error;
+    } finally {
+      if (pending.current === attempt) pending.current = null;
+    }
   };
 
-  const register = async (userData) => {
-    const data = await authService.register(userData);
-    setUser(data.user);
-    setSignedOut(false);
-    return data;
-  };
+  const login = (credentials, rememberMe) => authenticate(authService.login, credentials, rememberMe);
+  const register = userData => authenticate(authService.register, userData, true);
 
   const logout = () => {
+    cancelSignIn();
     setUser(null);
     setSignedOut(true);
     return authService.logout();
@@ -87,6 +100,7 @@ export const AuthProvider = ({ children }) => {
     signedOut,
     login,
     register,
+    cancelSignIn,
     logout,
     updateProfile
   };

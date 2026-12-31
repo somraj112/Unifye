@@ -95,6 +95,7 @@ function EventForm({ onClose, onCreate, onUpdate, isCreating, initialData }) {
             value={formData.title} 
             onChange={handleChange} 
             placeholder="Ex: Annual Tech Fest"
+            disabled={isCreating}
             required
         />
         
@@ -102,6 +103,7 @@ function EventForm({ onClose, onCreate, onUpdate, isCreating, initialData }) {
             <Select
                 label="Category"
                 name="type"
+                disabled={isCreating}
                 value={formData.type}
                 onChange={handleChange}
                 options={categoryOptions}
@@ -109,6 +111,7 @@ function EventForm({ onClose, onCreate, onUpdate, isCreating, initialData }) {
             <Input
                 label="Location"
                 name="location"
+                disabled={isCreating}
                 value={formData.location}
                 onChange={handleChange}
                 placeholder="Ex: Main Auditorium"
@@ -118,13 +121,13 @@ function EventForm({ onClose, onCreate, onUpdate, isCreating, initialData }) {
 
         <div className="grid grid-cols-1 min-[440px]:grid-cols-2 gap-4">
             <Input label="Start Date" aria-label="Start Date" name="startDate" type="date"
-              value={startDate} onChange={handleChange} required />
+              value={startDate} onChange={handleChange} disabled={isCreating} required />
             <Input label="Start Time" aria-label="Start Time" name="startTime" type="time"
-              value={startTime} onChange={handleChange} required />
+              value={startTime} onChange={handleChange} disabled={isCreating} required />
             <Input label="End Date" aria-label="End Date" name="endDate" type="date"
-              value={endDate} min={startDate} onChange={handleChange} required />
+              value={endDate} min={startDate} onChange={handleChange} disabled={isCreating} required />
             <Input label="End Time" aria-label="End Time" name="endTime" type="time"
-              value={endTime} onChange={handleChange} required />
+              value={endTime} onChange={handleChange} disabled={isCreating} required />
         </div>
         {rangeError && <p role="alert" className="text-sm text-red-600">The event must end after it starts.</p>}
 
@@ -132,6 +135,7 @@ function EventForm({ onClose, onCreate, onUpdate, isCreating, initialData }) {
             <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
             <textarea
                 name="description"
+                disabled={isCreating}
                 required
                 value={formData.description}
                 onChange={handleChange}
@@ -149,6 +153,7 @@ function EventForm({ onClose, onCreate, onUpdate, isCreating, initialData }) {
                     <button 
                         type="button"
                         onClick={removeFile}
+                        disabled={isCreating}
                         className="absolute top-2 right-2 bg-black/50 text-white p-1 rounded-full hover:bg-black/70 focus:outline-none"
                     >
                         <X size={16} />
@@ -159,13 +164,14 @@ function EventForm({ onClose, onCreate, onUpdate, isCreating, initialData }) {
                     <img src={initialData.imageUrl} alt="Current" className="max-h-48 w-full object-cover opacity-70" />
                     <div className="absolute inset-0 flex items-center justify-center flex-col gap-2 bg-black/20">
                          <span className="text-white text-sm drop-shadow-md font-medium">Current Image</span>
-                         <Button type="button" size="sm" onClick={() => imageInputRef.current?.click()} variant="secondary" className="text-xs py-1">Change Image</Button>
+                         <Button type="button" disabled={isCreating} size="sm" onClick={() => imageInputRef.current?.click()} variant="secondary" className="text-xs py-1">Change Image</Button>
                     </div>
                 </div>
             ) : (
                 <button 
                     type="button"
                     onClick={() => imageInputRef.current?.click()}
+                    disabled={isCreating}
                     className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-gray-300 rounded-xl hover:bg-gray-50 hover:border-(--pine) transition-colors text-gray-500 hover:text-(--pine)"
                 >
                   <ImageIcon size={24} className="mb-2" />
@@ -177,6 +183,7 @@ function EventForm({ onClose, onCreate, onUpdate, isCreating, initialData }) {
                 accept="image/*" 
                 className="hidden" 
                 ref={imageInputRef} 
+                disabled={isCreating}
                 onChange={handleFileChange} 
             />
         </div>

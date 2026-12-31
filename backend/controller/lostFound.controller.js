@@ -1,9 +1,9 @@
 const LostFound = require("../models/LostFound");
 const formidable = require("formidable");
 const { IncomingForm } = formidable;
-const cloudinary = require("../config/cloudinary");
-const { cleanupAsset, legacyImageId } = require("../services/media.service");
-const fs = require("fs");
+const {
+  cleanupAsset, legacyImageId, createWithUploads, removeTempFiles, uploadFiles,
+} = require("../services/media.service");
 
 exports.createLostFound = async (req, res) => {
   try {
@@ -40,36 +40,22 @@ exports.createLostFound = async (req, res) => {
           });
         }
 
-        let imageUrl = "";
-        let public_id = "";
-
-        if (files.image) {
-          const imageFile = Array.isArray(files.image)
-            ? files.image[0]
-            : files.image;
-
-          const uploadedImage = await cloudinary.uploader.upload(
-            imageFile.filepath,
-            { folder: "Unify/LostFound" }
-          );
-
-          imageUrl = uploadedImage.secure_url;
-          public_id = uploadedImage.public_id;
-
-          fs.unlinkSync(imageFile.filepath);
+        if (!Number.isFinite(Date.parse(date))) {
+          return res.status(400).json({ msg: "Enter a valid date" });
         }
 
-        const lostFound = await LostFound.create({
+        const uploads = await uploadFiles(files.image?.slice(0, 1), { folder: "Unify/LostFound" });
+        const lostFound = await createWithUploads(uploads, () => LostFound.create({
           title,
           type,
           description,
           location,
           date,
-          imageUrl,
-          public_id,
+          imageUrl: uploads[0]?.secure_url || "",
+          public_id: uploads[0]?.public_id || "",
           postedBy: req.user._id,
           collegeId: req.user.collegeId,
-        });
+        }));
 
         return res.status(201).json({
           msg: "Lost/Found post created successfully",
@@ -81,6 +67,8 @@ exports.createLostFound = async (req, res) => {
           msg: "Failed to create lost/found post",
           err: innerErr.message,
         });
+      } finally {
+        await removeTempFiles(files);
       }
     });
   } catch (err) {

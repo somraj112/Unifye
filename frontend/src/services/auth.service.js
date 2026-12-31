@@ -32,16 +32,15 @@ const authService = {
   },
 
   clearSession,
+  saveSession,
 
-  login: async (credentials, rememberMe) => {
-    const { data } = await api.post('/auth/login', credentials);
-    saveSession(data.token, rememberMe);
+  login: async (credentials, { signal }) => {
+    const { data } = await api.post('/auth/login', credentials, { signal });
     return data;
   },
 
-  register: async (userData) => {
-    const { data } = await api.post('/auth/signup', userData);
-    saveSession(data.token, true);
+  register: async (userData, { signal }) => {
+    const { data } = await api.post('/auth/signup', userData, { signal });
     return data;
   },
 

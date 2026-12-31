@@ -21,6 +21,7 @@ afterEach(() => {
   sessionStorage.clear();
   api.defaults.adapter = originalAdapter;
   vi.useRealTimers();
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
 
@@ -165,4 +166,76 @@ it('still sends timed edits as instants in the browser time zone', () => {
   expect(update).toHaveBeenCalledWith('class', {
     title: 'Class', description: '', startDateTime: start.toISOString(), endDateTime: end.toISOString(),
   });
+});
+
+it.each([
+  ['2026-11-01T01:30:00-08:00', '2026-11-01T02:30:00-08:00'],
+  ['2026-11-01T01:30:00-07:00', '2026-11-01T01:30:00-08:00'],
+  ['2026-11-01T01:30:15.250-08:00', '2026-11-01T01:45:30.500-08:00'],
+])('preserves both instants across a title-only Calendar edit from %s to %s', async (start, end) => {
+  vi.stubEnv('TZ', 'America/Los_Angeles');
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(start));
+  const event = {
+    id: 'practice', summary: 'Music practice',
+    start: { dateTime: start }, end: { dateTime: end },
+  };
+  const adapter = vi.fn(async req => ({ data: req.method === 'get' ? [event] : {} }));
+  api.defaults.adapter = adapter;
+  render(<MemoryRouter><SchedulePage /></MemoryRouter>);
+  fireEvent.click(await screen.findByText('Music practice'));
+  fireEvent.change(screen.getByDisplayValue('Music practice'), { target: { value: 'Rehearsal' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+  await waitFor(() => expect(adapter.mock.calls.some(([req]) => req.method === 'put')).toBe(true));
+  const [update] = adapter.mock.calls.find(([req]) => req.method === 'put');
+  expect(JSON.parse(update.data)).toEqual({
+    title: 'Rehearsal', description: '',
+    startDateTime: new Date(start).toISOString(), endDateTime: new Date(end).toISOString(),
+  });
+});
+
+it('keeps an untouched start exact when a student changes only the end time', () => {
+  const update = vi.fn();
+  const start = new Date('2026-11-01T01:30:15.125-08:00');
+  const end = new Date(start.getTime() + 3600000);
+  render(<AddScheduleModal isOpen initialData={{ id: 'lab', title: 'Lab', start, end }} onUpdate={update} />);
+  const newEnd = new Date(end);
+  newEnd.setSeconds(0, 0);
+  newEnd.setMinutes(45);
+  fireEvent.change(document.querySelector('[name="endTime"]'), {
+    target: { value: String(newEnd.getHours()).padStart(2, '0') + ':45' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+  expect(update).toHaveBeenCalledWith('lab', {
+    title: 'Lab', description: '', startDateTime: start.toISOString(), endDateTime: newEnd.toISOString(),
+  });
+});
+
+it('keeps a five-minute edit in the same occurrence of a repeated hour', () => {
+  vi.stubEnv('TZ', 'America/Los_Angeles');
+  const update = vi.fn();
+  const start = new Date('2026-11-01T01:30:00-08:00');
+  const end = new Date('2026-11-01T02:30:00-08:00');
+  const later = new Date(start.getTime() + 5 * 60000);
+  render(<AddScheduleModal isOpen initialData={{ id: 'lab', title: 'Lab', start, end }} onUpdate={update} />);
+  const time = [later.getHours(), later.getMinutes()].map(n => String(n).padStart(2, '0')).join(':');
+  fireEvent.change(document.querySelector('[name="startTime"]'), { target: { value: time } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+  expect(update).toHaveBeenCalledWith('lab', {
+    title: 'Lab', description: '', startDateTime: later.toISOString(), endDateTime: end.toISOString(),
+  });
+});
+
+it('never silently moves a new event through a spring-forward gap', () => {
+  vi.stubEnv('TZ', 'America/Los_Angeles');
+  const create = vi.fn();
+  render(<AddScheduleModal isOpen onCreate={create} />);
+  const fields = {
+    title: 'Lab', startDate: '2026-03-08', endDate: '2026-03-08', startTime: '02:30', endTime: '04:00',
+  };
+  for (const [name, value] of Object.entries(fields)) {
+    fireEvent.change(document.querySelector(`[name="${name}"]`), { target: { value } });
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Add to Schedule' }));
+  expect(create).not.toHaveBeenCalled();
 });

@@ -80,6 +80,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
                 <input 
                   type="file" 
                   aria-label="Choose profile photo"
+                  disabled={loading}
                   accept="image/*" 
                   className="hidden" 
                   onChange={handleAvatarChange} 
@@ -112,6 +113,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
                 Bio
               </label>
               <textarea
+                disabled={loading}
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 rows={3}

@@ -3,7 +3,9 @@ const Post = require("../models/Post");
 const formidable = require("formidable");
 const { IncomingForm } = formidable;
 const cloudinary = require("../config/cloudinary");
-const { storedAsset, cleanupAsset, saveWithReplacement } = require("../services/media.service");
+const {
+  storedAsset, cleanupAsset, saveWithReplacement, createWithUploads, removeTempFiles, uploadFiles,
+} = require("../services/media.service");
 const fs = require("fs");
 
 exports.createPost = async (req, res) => {
@@ -29,32 +31,20 @@ exports.createPost = async (req, res) => {
           });
         }
 
-        let imageUrl = "";
-        let public_id = "";
-
-        if (files.image) {
-          const imageFile = Array.isArray(files.image)
-            ? files.image[0]
-            : files.image;
-
-          const uploadedImage = await cloudinary.uploader.upload(
-            imageFile.filepath,
-            { folder: "Unify/Posts", resource_type: "auto" }
-          );
-
-          imageUrl = uploadedImage.secure_url;
-          public_id = uploadedImage.public_id;
-
-          fs.unlinkSync(imageFile.filepath);
+        if (content.trim().length > 1000) {
+          return res.status(400).json({ msg: "Post content cannot exceed 1000 characters" });
         }
 
-        const post = await Post.create({
+        const uploads = await uploadFiles(files.image?.slice(0, 1), {
+          folder: "Unify/Posts", resource_type: "auto",
+        });
+        const post = await createWithUploads(uploads, () => Post.create({
           content,
-          imageUrl,
-          public_id,
+          imageUrl: uploads[0]?.secure_url || "",
+          public_id: uploads[0]?.public_id || "",
           authorId: req.user._id,
           collegeId: req.user.collegeId,
-        });
+        }));
 
         return res.status(201).json({
           msg: "Post created successfully",
@@ -66,6 +56,8 @@ exports.createPost = async (req, res) => {
           msg: "Failed to create post",
           err: innerErr.message,
         });
+      } finally {
+        await removeTempFiles(files);
       }
     });
   } catch (err) {

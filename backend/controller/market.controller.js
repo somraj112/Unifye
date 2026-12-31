@@ -1,9 +1,9 @@
 const MarketItem = require("../models/MarketItem");
 const formidable = require("formidable");
 const { IncomingForm } = formidable;
-const cloudinary = require("../config/cloudinary");
-const { cleanupAsset, legacyImageId } = require("../services/media.service");
-const fs = require("fs");
+const {
+  cleanupAsset, legacyImageId, createWithUploads, removeTempFiles, uploadFiles,
+} = require("../services/media.service");
 
 exports.createItem = async (req, res) => {
   try {
@@ -26,7 +26,7 @@ exports.createItem = async (req, res) => {
 
         const title = getField(fields.title)?.trim();
         const description = getField(fields.description)?.trim();
-        const price = getField(fields.price);
+        const price = getField(fields.price)?.trim();
         const category = getField(fields.category)?.trim();
 
         if (!title || !description || !price || !category) {
@@ -35,38 +35,21 @@ exports.createItem = async (req, res) => {
           });
         }
 
-        const uploadedImages = [];
-
-        if (files.images) {
-          const images = Array.isArray(files.images)
-            ? files.images
-            : [files.images];
-
-          for (const image of images) {
-            const uploadResult = await cloudinary.uploader.upload(
-              image.filepath,
-              { folder: "Unify/Market" }
-            );
-
-            uploadedImages.push({
-              url: uploadResult.secure_url,
-              public_id: uploadResult.public_id,
-            });
-
-            fs.unlinkSync(image.filepath);
-          }
+        if (!Number.isFinite(Number(price)) || Number(price) < 0) {
+          return res.status(400).json({ msg: "Enter a valid non-negative price" });
         }
 
-        const item = await MarketItem.create({
+        const uploadedImages = await uploadFiles(files.images, { folder: "Unify/Market" });
+        const item = await createWithUploads(uploadedImages, () => MarketItem.create({
           title,
           description,
           price,
           category,
-          images: uploadedImages.map((img) => img.url),
+          images: uploadedImages.map((img) => img.secure_url),
           imagePublicIds: uploadedImages.map((img) => img.public_id),
           sellerId: req.user._id,
           collegeId: req.user.collegeId,
-        });
+        }));
 
         return res.status(201).json({
           msg: "Item listed successfully",
@@ -78,6 +61,8 @@ exports.createItem = async (req, res) => {
           msg: "Failed to create item",
           err: innerErr.message,
         });
+      } finally {
+        await removeTempFiles(files);
       }
     });
   } catch (err) {

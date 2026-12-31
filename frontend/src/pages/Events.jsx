@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import useDraftDialog from '../hooks/useDraftDialog';
 import useFilteredList from '../hooks/useFilteredList';
 import { Plus } from 'lucide-react';
 import EventCard from '../components/events/EventCard';
@@ -16,38 +16,27 @@ const Events = () => {
   const { user } = useAuth();
   const { items: events, loading, filter: activeCategory, setFilter: setActiveCategory, refresh } =
     useFilteredList(eventsService.getEvents, 'All', 'Failed to load events');
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedEvent, setSelectedEvent] = useState(null);
-  const [isCreating, setIsCreating] = useState(false);
+  const editor = useDraftDialog();
 
   const handleCreateEvent = async (eventData) => {
-    setIsCreating(true);
     try {
-        await eventsService.createEvent(eventData);
-        toast.success("Event created successfully");
-        setIsModalOpen(false);
-        refresh();
+      if (!await editor.save(() => eventsService.createEvent(eventData))) return;
+      toast.success("Event created successfully");
+      refresh();
     } catch (error) {
-        console.error("Failed to create event", error);
-        toast.error("Failed to create event");
-    } finally {
-        setIsCreating(false);
+      console.error("Failed to create event", error);
+      toast.error("Failed to create event");
     }
   };
 
   const handleUpdateEvent = async (id, eventData) => {
-    setIsCreating(true);
     try {
-        await eventsService.updateEvent(id, eventData);
-        toast.success("Event updated successfully");
-        setIsModalOpen(false);
-        setSelectedEvent(null);
-        refresh();
+      if (!await editor.save(() => eventsService.updateEvent(id, eventData))) return;
+      toast.success("Event updated successfully");
+      refresh();
     } catch (error) {
-        console.error("Failed to update event", error);
-        toast.error("Failed to update event");
-    } finally {
-        setIsCreating(false);
+      console.error("Failed to update event", error);
+      toast.error("Failed to update event");
     }
   };
 
@@ -70,7 +59,7 @@ const Events = () => {
       {/* Header */}
       <div className="flex justify-between items-center mb-5 md:mb-8">
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Events</h1>
-        <Button icon={Plus} onClick={() => setIsModalOpen(true)}>Create</Button>
+        <Button icon={Plus} onClick={() => editor.open()}>Create</Button>
       </div>
 
       {/* Filters */}
@@ -95,7 +84,7 @@ const Events = () => {
                    event={event} 
                    currentUser={user}
                    onRegister={(id) => console.log('Register', id)} 
-                   onEdit={(evt) => { setSelectedEvent(evt); setIsModalOpen(true); }}
+                   onEdit={editor.open}
                    onDelete={handleDeleteEvent}
                 />
             ))}
@@ -107,13 +96,13 @@ const Events = () => {
         />
       )}
 
-      <CreateEventModal 
-        isOpen={isModalOpen} 
-        onClose={() => { setIsModalOpen(false); setSelectedEvent(null); }} 
+      <CreateEventModal
+        isOpen={editor.isOpen}
+        onClose={editor.close}
         onCreate={handleCreateEvent}
         onUpdate={handleUpdateEvent}
-        isCreating={isCreating}
-        initialData={selectedEvent}
+        isCreating={editor.saving}
+        initialData={editor.item}
       />
     </div>
   );

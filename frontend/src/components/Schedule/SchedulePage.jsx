@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Calendar as CalendarIcon, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
+import useDraftDialog from '../../hooks/useDraftDialog';
 import scheduleService, { clearCalendarVerifier } from '../../services/schedule.service';
 import Button from '../ui/Button';
 import Loader from '../ui/Loader';
@@ -10,14 +11,20 @@ import AddScheduleModal from './AddScheduleModal';
 import ScheduleCalendar from './ScheduleCalendar';
 
 function formatEvents(events, color) {
-  return events.map(event => ({
-    ...event,
-    start: event.start?.dateTime || event.start?.date || event.startDateTime || event.start,
-    end: event.end?.dateTime || event.end?.date || event.endDateTime || event.end,
-    backgroundColor: color,
-    borderColor: color,
-    title: event.summary || event.title,
-  }));
+  return events.map(event => {
+    const start = event.start?.dateTime || event.start?.date || event.startDateTime || event.start;
+    const end = event.end?.dateTime || event.end?.date || event.endDateTime || event.end;
+    return {
+      ...event,
+      start,
+      end,
+      // FullCalendar's local wall times can collapse two different instants at DST fallback.
+      extendedProps: { ...event.extendedProps, originalStart: start, originalEnd: end },
+      backgroundColor: color,
+      borderColor: color,
+      title: event.summary || event.title,
+    };
+  });
 }
 
 function connectionIssue(data) {
@@ -53,9 +60,7 @@ const SchedulePage = () => {
   const [issue, setIssue] = useState(null);
   const [scheduleData, setScheduleData] = useState(null);
   const [activeTab, setActiveTab] = useState('personal');
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedEvent, setSelectedEvent] = useState(null);
-  const [isSaving, setIsSaving] = useState(false);
+  const editor = useDraftDialog();
   const [connecting, setConnecting] = useState(false);
 
   useEffect(() => {
@@ -110,28 +115,19 @@ const SchedulePage = () => {
     setRevision(current => current + 1);
   };
 
-  const closeModal = () => {
-    setIsModalOpen(false);
-    setSelectedEvent(null);
-  };
-
   const saveChange = async (request, successMessage) => {
-    setIsSaving(true);
     try {
-      await request();
+      if (!await editor.save(request)) return;
       toast.success(successMessage);
-      closeModal();
       reloadSchedule();
     } catch (error) {
       const problem = requestIssue(error);
       if (problem) {
-        closeModal();
+        editor.close();
         setIssue(problem);
       } else {
         toast.error(error.response?.data?.msg || 'Could not save the schedule change. Try again.');
       }
-    } finally {
-      setIsSaving(false);
     }
   };
 
@@ -139,11 +135,6 @@ const SchedulePage = () => {
     if (window.confirm('Are you sure you want to delete this event?')) {
       saveChange(() => scheduleService.deleteSchedule(id), 'Schedule deleted successfully!');
     }
-  };
-
-  const handleEventClick = (event) => {
-    setSelectedEvent(event);
-    setIsModalOpen(true);
   };
 
   const handleConnectGoogle = async () => {
@@ -167,7 +158,8 @@ const SchedulePage = () => {
     }
   };
 
-  if (issue) {
+  // A previous request or background refresh must not unmount a newer draft.
+  if (issue && !editor.isOpen) {
     const consentFailed = issue.connectLabel && searchParams.get('error') === 'google_auth_failed';
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center">
@@ -225,25 +217,25 @@ const SchedulePage = () => {
                 </button>
             </div>
 
-            <Button className="grow xl:grow-0" disabled={loading} icon={Plus} onClick={() => setIsModalOpen(true)}>
+            <Button className="grow xl:grow-0" disabled={loading} icon={Plus} onClick={() => editor.open()}>
                 Add Schedule
             </Button>
         </div>
       </div>
 
       <div className="relative" aria-busy={loading}>
-        <ScheduleCalendar events={currentEvents} onDatesSet={onDatesSet} onEventClick={handleEventClick} />
+        <ScheduleCalendar events={currentEvents} onDatesSet={onDatesSet} onEventClick={editor.open} />
         {loading && <Loader className="absolute inset-x-0 top-1/2 z-10 pointer-events-none" />}
       </div>
 
       <AddScheduleModal
-        isOpen={isModalOpen}
-        onClose={closeModal}
+        isOpen={editor.isOpen}
+        onClose={editor.close}
         onCreate={data => saveChange(() => scheduleService.createSchedule(data), 'Schedule added successfully!')}
         onUpdate={(id, data) => saveChange(() => scheduleService.updateSchedule(id, data), 'Schedule updated successfully!')}
         onDelete={handleDeleteSchedule}
-        isCreating={isSaving}
-        initialData={selectedEvent}
+        isCreating={editor.saving}
+        initialData={editor.item}
       />
     </div>
   );

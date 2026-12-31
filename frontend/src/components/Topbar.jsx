@@ -1,13 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Search, Bell, User, LogOut, Settings } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import useDraftDialog from '../hooks/useDraftDialog';
 import ProfileModal from './ProfileModal';
 import BrandLogo from './BrandLogo';
 
 const Topbar = () => {
   const { user, logout } = useAuth();
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [modalOpen, setModalOpen] = useState(false);
+  const profile = useDraftDialog();
   const dropdownRef = useRef(null);
 
   useEffect(() => {
@@ -79,7 +80,7 @@ const Topbar = () => {
                 
                 <button
                   onClick={() => {
-                    setModalOpen(true);
+                    profile.open();
                     setDropdownOpen(false);
                   }}
                   className="w-full text-left px-4 py-2 mt-1 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2 transition-colors"
@@ -101,7 +102,7 @@ const Topbar = () => {
         </div>
       </header>
 
-      {modalOpen && <ProfileModal isOpen onClose={() => setModalOpen(false)} />}
+      {profile.isOpen && <ProfileModal isOpen onClose={profile.close} />}
     </>
   );
 };

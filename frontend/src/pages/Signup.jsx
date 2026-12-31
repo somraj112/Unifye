@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
@@ -40,8 +40,9 @@ const Signup = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const { register } = useAuth();
+  const { register, cancelSignIn } = useAuth();
   const navigate = useNavigate();
+  useEffect(() => cancelSignIn, [cancelSignIn]);
 
   const validateField = (name, value, values = formData) => {
     switch (name) {
@@ -102,6 +103,7 @@ const Signup = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     setError('');
 
     const errors = Object.keys(INITIAL_FORM).reduce((acc, name) => {
@@ -117,7 +119,7 @@ const Signup = () => {
 
     setLoading(true);
     try {
-      await register({
+      const session = await register({
         name: formData.name.trim(),
         email: formData.email.trim(),
         password: formData.password,
@@ -125,7 +127,7 @@ const Signup = () => {
         department: formData.department.trim(),
         year: formData.year,
       });
-      navigate('/feed');
+      if (session) navigate('/feed');
     } catch (err) {
       if (err.response?.data?.msg) {
         setError(err.response.data.msg);

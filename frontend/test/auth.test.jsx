@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
-import { AuthProvider, useAuth } from '../src/context/AuthContext';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { useAuth } from '../src/context/AuthContext';
+import { AuthProvider } from '../src/context/AuthProvider';
 import api, { setApiToken } from '../src/services/api';
+import Login from '../src/pages/Login';
+import Signup from '../src/pages/Signup';
+import ProtectedRoute from '../src/components/ProtectedRoute';
+import Feed from '../src/pages/Feed';
 
 const originalAdapter = api.defaults.adapter;
 const mount = () => renderHook(useAuth, { wrapper: AuthProvider });
@@ -23,6 +29,147 @@ afterEach(() => {
   vi.unstubAllGlobals();
   setApiToken(null);
   api.defaults.adapter = originalAdapter;
+});
+
+function delayedLogins() {
+  const pending = [];
+  const posts = [];
+  api.defaults.adapter = config => {
+    if (config.url === '/posts') {
+      if (config.method === 'post') posts.push(config);
+      return Promise.resolve({ data: { posts: [], nextCursor: null } });
+    }
+    if (config.url === '/auth/logout') return Promise.resolve({ data: {} });
+    return new Promise(resolve => pending.push(name => resolve({
+      data: { user: { _id: name, name }, token: name },
+    })));
+  };
+  return { pending, posts };
+}
+
+it('keeps the second login and submits its draft as that account when a previous login returns late', async () => {
+  const { pending, posts } = delayedLogins();
+  render(
+    <AuthProvider>
+      <MemoryRouter initialEntries={['/login']}>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/feed" element={<Feed />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </AuthProvider>
+  );
+  function submit(email) {
+    fireEvent.change(document.querySelector('[name="email"]'), { target: { value: email } });
+    fireEvent.change(document.querySelector('[name="password"]'), { target: { value: 'sample' } });
+    fireEvent.click(document.querySelector('button[type="submit"]'));
+  }
+  submit('a@example.invalid');
+  fireEvent.click(screen.getByRole('link', { name: /Create an account/ }));
+  fireEvent.click(screen.getByRole('link', { name: /Sign in/ }));
+  submit('b@example.invalid');
+  await act(async () => pending[1]('B'));
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Draft by B' } });
+  await act(async () => pending[0]('A'));
+  expect(sessionStorage.getItem('token')).toBe('B');
+  fireEvent.click(screen.getByRole('button', { name: 'Post' }));
+  await waitFor(() => expect(posts).toHaveLength(1));
+  expect(posts[0].headers.Authorization).toBe('Bearer B');
+  expect(posts[0].data.get('content')).toBe('Draft by B');
+});
+
+it('an older signup cannot replace a newer temporary login in either storage area', async () => {
+  const { pending } = delayedLogins();
+  const { result } = mount();
+  const older = result.current.register({ name: 'A' });
+  const latest = result.current.login({ name: 'B' }, false);
+  await act(async () => { pending[1]('B'); await latest; });
+  await act(async () => { pending[0]('A'); await older; });
+  expect(result.current.user.name).toBe('B');
+  expect(localStorage.getItem('token')).toBeNull();
+  expect(sessionStorage.getItem('token')).toBe('B');
+  expect(api.defaults.headers.common.Authorization).toBe('Bearer B');
+});
+
+it('remounts the protected feed without the previous student’s draft on a real account switch', async () => {
+  const { pending } = delayedLogins();
+  function SwitchAccount() {
+    const { login, user } = useAuth();
+    return <button onClick={() => login({}, false)}>Switch from {user?.name}</button>;
+  }
+  render(
+    <AuthProvider>
+      <MemoryRouter initialEntries={['/feed']}>
+        <SwitchAccount />
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/feed" element={<Feed />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </AuthProvider>
+  );
+  fireEvent.change(document.querySelector('[name="email"]'), { target: { value: 'a@example.invalid' } });
+  fireEvent.change(document.querySelector('[name="password"]'), { target: { value: 'sample' } });
+  fireEvent.click(document.querySelector('button[type="submit"]'));
+  await act(async () => pending[0]('A'));
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Draft by A' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Switch from A' }));
+  await act(async () => pending[1]('B'));
+  expect(screen.getByRole('textbox').value).toBe('');
+  expect(screen.getByRole('button', { name: 'Switch from B' })).toBeTruthy();
+});
+
+it('logout while signing in prevents a late response from re-opening the session', async () => {
+  const { pending } = delayedLogins();
+  const { result } = mount();
+  const login = result.current.login({ name: 'A' }, true);
+  await act(async () => { await result.current.logout(); });
+  await act(async () => { pending[0]('A'); await login; });
+  expect(result.current.user).toBeNull();
+  expect(result.current.signedOut).toBe(true);
+  expect(localStorage.getItem('token')).toBeNull();
+  expect(api.defaults.headers.common.Authorization).toBeUndefined();
+});
+
+it('does not overwrite a login remembered in another tab while this tab was signing in', async () => {
+  const { pending } = delayedLogins();
+  const { result } = mount();
+  const login = result.current.login({ name: 'A' }, true);
+  localStorage.setItem('token', 'B');
+  act(() => window.dispatchEvent(new StorageEvent('storage', {
+    key: 'token', storageArea: localStorage, newValue: 'B',
+  })));
+  await act(async () => { pending[0]('A'); await login; });
+  expect(result.current.user).toBeNull();
+  expect(localStorage.getItem('token')).toBe('B');
+  expect(api.defaults.headers.common.Authorization).toBeUndefined();
+});
+
+it('leaving the login page cancels its pending navigation and session change', async () => {
+  const { pending } = delayedLogins();
+  render(
+    <AuthProvider>
+      <MemoryRouter initialEntries={['/login']}>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<p>Signup page</p>} />
+          <Route path="/feed" element={<p>Feed page</p>} />
+        </Routes>
+      </MemoryRouter>
+    </AuthProvider>
+  );
+  fireEvent.change(document.querySelector('[name="email"]'), { target: { value: 'a@example.invalid' } });
+  fireEvent.change(document.querySelector('[name="password"]'), { target: { value: 'sample' } });
+  fireEvent.click(document.querySelector('button[type="submit"]'));
+  fireEvent.click(screen.getByRole('link', { name: /Create an account/ }));
+  await act(async () => pending[0]('A'));
+  expect(screen.getByText('Signup page')).toBeTruthy();
+  expect(sessionStorage.getItem('token')).toBeNull();
 });
 
 it('switches between remembered and temporary accounts and sends the displayed account', async () => {

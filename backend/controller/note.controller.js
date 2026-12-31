@@ -1,6 +1,6 @@
 const Note = require("../models/Note");
 const { randomUUID } = require("node:crypto");
-const { storedAsset, cleanupAsset, saveWithReplacement } = require("../services/media.service");
+const { storedAsset, cleanupAsset, createWithUploads, saveWithReplacement } = require("../services/media.service");
 const multer = require("multer");
 const cloudinary = require("../config/cloudinary");
 const streamifier = require("streamifier");
@@ -10,6 +10,26 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 15 * 1024 * 1024 }, // 15MB
 }).single("file");
+
+function sourceError(file, externalLink = "") {
+  if (typeof externalLink !== "string") return "Enter a single external link";
+  const link = externalLink.trim();
+  if (link && (!/^https?:\/\//i.test(link) || !URL.canParse(link))) {
+    return "Enter a valid HTTP or HTTPS link";
+  }
+  if (file && link) return "Choose either a file or an external link";
+  if (file && file.mimetype !== "application/pdf" && !file.mimetype.startsWith("image/")) {
+    return "Only PDF or image files are allowed";
+  }
+}
+
+// Older link edits left the replaced upload in the record. Never publish it.
+function visibleNote(note) {
+  if (note.externalLink && note.attachments.length) {
+    return { ...note.toObject(), attachments: [] };
+  }
+  return note;
+}
 
 function uploadAttachment(file) {
   const options = {
@@ -39,44 +59,34 @@ exports.uploadNote = (req, res) => {
     }
 
     try {
-      const { title, subject, tags } = req.body;
-      const externalLink = typeof req.body.externalLink === "string" ? req.body.externalLink.trim() : "";
+      const { title, subject, tags, externalLink = "" } = req.body;
       const semester = req.body.semester || "N/A";
 
-      if (!title || !subject) {
+      if (typeof title !== "string" || !title.trim() || typeof subject !== "string" || !subject.trim()) {
         return res.status(400).json({ msg: "Title and subject are required" });
       }
 
-      if (!req.file && !externalLink) {
+      const error = sourceError(req.file, externalLink);
+      if (error) return res.status(400).json({ msg: error });
+      if (!req.file && !externalLink.trim()) {
         return res.status(400).json({ msg: "Either a file or an external link is required" });
-      }
-
-      const attachments = [];
-      if (req.file) {
-        const isPdf = req.file.mimetype === "application/pdf";
-        const isImage = req.file.mimetype.startsWith("image/");
-
-        if (!isPdf && !isImage) {
-          return res.status(400).json({ msg: "Only PDF or image files are allowed" });
-        }
-
-        attachments.push(await uploadAttachment(req.file));
       }
 
       const tagsArray = tags
         ? (Array.isArray(tags) ? tags : tags.split(",").map((t) => t.trim()).filter(Boolean))
         : [];
 
-      const note = await Note.create({
-        title,
-        subject,
+      const attachments = req.file ? [await uploadAttachment(req.file)] : [];
+      const note = await createWithUploads(attachments, () => Note.create({
+        title: title.trim(),
+        subject: subject.trim(),
         semester,
         tags: tagsArray,
         attachments,
-        externalLink: externalLink || "",
+        externalLink: externalLink.trim(),
         uploadedBy: req.user._id,
         collegeId: req.user.collegeId,
-      });
+      }));
 
       return res.status(201).json({ msg: "Note uploaded successfully", note });
     } catch (err) {
@@ -108,7 +118,7 @@ exports.getNotes = async (req, res) => {
       .populate("uploadedBy", "name department year")
       .sort({ createdAt: -1 });
 
-    res.status(200).json(notes);
+    res.status(200).json(notes.map(visibleNote));
   } catch (err) {
     res.status(500).json({ msg: "Error fetching notes", err: err.message });
   }
@@ -157,15 +167,17 @@ exports.updateNote = (req, res) => {
       const { title, subject, tags, externalLink } = req.body;
       const semester = req.body.semester || note.semester;
 
-      const link = externalLink === undefined ? note.externalLink : externalLink;
-      if (!req.file && !note.attachments.length && (typeof link !== "string" || !link.trim())) {
+      const error = sourceError(req.file, externalLink);
+      if (error) return res.status(400).json({ msg: error });
+      const link = externalLink?.trim();
+      const hasCurrentFile = !note.externalLink && note.attachments.length > 0;
+      if (!req.file && !(link ?? note.externalLink) && !hasCurrentFile) {
         return res.status(400).json({ msg: "Choose a file or keep an external link for this note." });
       }
 
       if (title) note.title = title;
       if (subject) note.subject = subject;
       if (semester) note.semester = semester;
-      if (externalLink !== undefined) note.externalLink = externalLink;
 
       if (tags !== undefined) {
         note.tags = Array.isArray(tags)
@@ -173,23 +185,22 @@ exports.updateNote = (req, res) => {
           : tags.split(",").map((t) => t.trim()).filter(Boolean);
       }
 
+      const previous = note.attachments.map(a => storedAsset(a.public_id, a.fileUrl));
       if (req.file) {
-        const isPdf = req.file.mimetype === "application/pdf";
-        const isImage = req.file.mimetype.startsWith("image/");
-
-        if (!isPdf && !isImage) {
-          return res.status(400).json({ msg: "Only PDF or image files are allowed" });
-        }
-
-        const previous = note.attachments.map(a => storedAsset(a.public_id, a.fileUrl));
         const replacement = await uploadAttachment(req.file);
+        note.externalLink = "";
         note.attachments = [replacement];
         await saveWithReplacement(note, replacement, previous);
+      } else if (link) {
+        note.externalLink = link;
+        note.attachments = [];
+        await note.save();
+        for (const asset of previous) await cleanupAsset(asset);
       } else {
         await note.save();
       }
 
-      return res.status(200).json({ msg: "Note updated successfully", note });
+      return res.status(200).json({ msg: "Note updated successfully", note: visibleNote(note) });
     } catch (err) {
       console.error("Update note error:", err);
       return res.status(500).json({ msg: "Failed to update note", err: err.message });

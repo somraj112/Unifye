@@ -3,7 +3,7 @@ const multer = require("multer");
 const { CloudinaryStorage } = require("multer-storage-cloudinary");
 const cloudinary = require("../config/cloudinary");
 const { promisify } = require("node:util");
-const { cleanupAsset, saveImageChange } = require("../services/media.service");
+const { cleanupAsset, createWithUploads, saveImageChange } = require("../services/media.service");
 
 const storage = new CloudinaryStorage({
   cloudinary,
@@ -40,11 +40,13 @@ function validRange(fields, existing) {
     end === eventTime(existing.endDate, existing.endTime));
 }
 
-async function rejectRange(req, res, existing) {
+const rangeMessage = "Enter valid dates and times. The event must end after it starts.";
+
+async function rejectEvent(req, res, msg, existing) {
   if (req.file && req.file.filename !== existing?.public_id) {
     await cleanupAsset({ public_id: req.file.filename });
   }
-  return res.status(400).json({ msg: "Enter valid dates and times. The event must end after it starts." });
+  return res.status(400).json({ msg });
 }
 
 exports.createEvent = (req, res) => {
@@ -54,23 +56,26 @@ exports.createEvent = (req, res) => {
     }
 
     try {
-      const { title, description, startDate, endDate, startTime, endTime, type, location, maxParticipants, requirements } = req.body;
+      const { title, description, startDate, endDate, startTime, endTime, type, location, maxParticipants, requirements } = req.body ?? {};
 
-      if (!title || !description || !startDate || !endDate || !startTime || !endTime || !type || !location) {
-        return res.status(400).json({ msg: "All required event fields must be provided" });
+      const required = [title, description, startDate, endDate, startTime, endTime, type, location];
+      if (required.some(value => typeof value !== "string" || !value.trim())) {
+        return rejectEvent(req, res, "All required event fields must be provided");
       }
 
-      if (!validRange(req.body)) return rejectRange(req, res);
-
-      let imageUrl = "";
-      let public_id = "";
-
-      if (req.file) {
-        imageUrl = req.file.path;
-        public_id = req.file.filename;
+      if (!validRange(req.body)) return rejectEvent(req, res, rangeMessage);
+      if (!Event.schema.path("type").enumValues.includes(type.trim())) {
+        return rejectEvent(req, res, "Choose a valid event type");
+      }
+      if (maxParticipants && (
+        !["string", "number"].includes(typeof maxParticipants) ||
+        !Number.isFinite(Number(maxParticipants)) || Number(maxParticipants) < 1
+      )) {
+        return rejectEvent(req, res, "Maximum participants must be at least 1");
       }
 
-      const event = await Event.create({
+      const uploads = req.file ? [{ public_id: req.file.filename }] : [];
+      const event = await createWithUploads(uploads, () => Event.create({
         title,
         description,
         startDate,
@@ -79,13 +84,13 @@ exports.createEvent = (req, res) => {
         endTime,
         type: type.trim(),
         location,
-        imageUrl,
-        public_id,
+        imageUrl: req.file?.path || "",
+        public_id: req.file?.filename || "",
         maxParticipants: maxParticipants || null,
         requirements: requirements || "",
         createdBy: req.user._id,
         collegeId: req.user.collegeId,
-      });
+      }));
 
       return res.status(201).json({ msg: "Event created successfully", event });
     } catch (err) {
@@ -165,7 +170,7 @@ exports.updateEvent = async (req, res) => {
 
     const { title, description, startDate, endDate, startTime, endTime, type, location, maxParticipants, requirements } = req.body;
 
-    if (!validRange(req.body, event)) return rejectRange(req, res, event);
+    if (!validRange(req.body, event)) return rejectEvent(req, res, rangeMessage, event);
 
     if (title) event.title = title;
     if (description) event.description = description;

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import useDraftDialog from '../hooks/useDraftDialog';
 import useFilteredList from '../hooks/useFilteredList';
 import { Plus, Search } from 'lucide-react';
 import NoteCard from '../components/notes/NoteCard';
@@ -15,52 +15,27 @@ const Notes = () => {
   const { user: currentUser } = useAuth();
   const { items: notes, loading, filter: searchQuery, setFilter: setSearchQuery, refresh } =
     useFilteredList(notesService.getNotes, '', 'Failed to fetch notes');
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
-  const [editNote, setEditNote] = useState(null); // null = upload mode, object = edit mode
-
-  const handleOpenUpload = () => {
-    setEditNote(null);
-    setIsModalOpen(true);
-  };
-
-  const handleOpenEdit = (note) => {
-    setEditNote(note);
-    setIsModalOpen(true);
-  };
-
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-    setEditNote(null);
-  };
+  const editor = useDraftDialog();
 
   const handleUploadNote = async (noteData) => {
-    setIsUploading(true);
     try {
-      await notesService.uploadNote(noteData);
+      if (!await editor.save(() => notesService.uploadNote(noteData))) return;
       toast.success('Note uploaded successfully!');
-      handleCloseModal();
       refresh();
     } catch (error) {
       console.error('Failed to upload note', error);
       toast.error(error.response?.data?.msg || 'Failed to upload note');
-    } finally {
-      setIsUploading(false);
     }
   };
 
   const handleUpdateNote = async (id, noteData) => {
-    setIsUploading(true);
     try {
-      await notesService.updateNote(id, noteData);
+      if (!await editor.save(() => notesService.updateNote(id, noteData))) return;
       toast.success('Note updated successfully!');
-      handleCloseModal();
       refresh();
     } catch (error) {
       console.error('Failed to update note', error);
       toast.error(error.response?.data?.msg || 'Failed to update note');
-    } finally {
-      setIsUploading(false);
     }
   };
 
@@ -95,7 +70,7 @@ const Notes = () => {
               className="mb-0"
             />
           </div>
-          <Button className="shrink-0" icon={Plus} onClick={handleOpenUpload}>Upload</Button>
+          <Button className="shrink-0" icon={Plus} onClick={() => editor.open()}>Upload</Button>
         </div>
       </div>
 
@@ -111,7 +86,7 @@ const Notes = () => {
               key={note._id}
               note={note}
               currentUser={currentUser}
-              onEdit={handleOpenEdit}
+              onEdit={editor.open}
               onDelete={handleDeleteNote}
             />
           ))}
@@ -124,12 +99,12 @@ const Notes = () => {
       )}
 
       <UploadNoteModal
-        isOpen={isModalOpen}
-        onClose={handleCloseModal}
+        isOpen={editor.isOpen}
+        onClose={editor.close}
         onUpload={handleUploadNote}
         onUpdate={handleUpdateNote}
-        isUploading={isUploading}
-        editNote={editNote}
+        isUploading={editor.saving}
+        editNote={editor.item}
       />
     </div>
   );

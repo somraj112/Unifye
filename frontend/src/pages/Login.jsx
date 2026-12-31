@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, ArrowRight, Info, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -18,8 +18,9 @@ const Login = () => {
   const [notice, setNotice] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const { login } = useAuth();
+  const { login, cancelSignIn } = useAuth();
   const navigate = useNavigate();
+  useEffect(() => cancelSignIn, [cancelSignIn]);
 
   const validateField = (name, value) => {
     if (name === 'email') {
@@ -51,6 +52,7 @@ const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     setError('');
 
     const errors = {
@@ -63,8 +65,8 @@ const Login = () => {
 
     setLoading(true);
     try {
-      await login({ email: email.trim(), password }, rememberMe);
-      navigate('/feed');
+      const session = await login({ email: email.trim(), password }, rememberMe);
+      if (session) navigate('/feed');
     } catch (err) {
       if (err.response?.data?.msg) {
         setError(err.response.data.msg);

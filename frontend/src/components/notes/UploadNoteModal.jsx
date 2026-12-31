@@ -21,7 +21,7 @@ const NoteForm = ({ onClose, onUpload, onUpdate, isUploading, editNote }) => {
     file: null,
     externalLink: editNote?.externalLink || '',
   }));
-  const existingAttachment = editNote?.attachments?.[0];
+  const existingAttachment = !editNote?.externalLink && editNote?.attachments?.[0];
   const missingSource = uploadType === 'file'
     ? !existingAttachment && !formData.file
     : !formData.externalLink.trim();
@@ -66,6 +66,7 @@ const NoteForm = ({ onClose, onUpload, onUpdate, isUploading, editNote }) => {
               uploadType === 'file' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'
             }`}
             onClick={() => setUploadType('file')}
+            disabled={isUploading}
           >
             <FileIcon size={16} />
             File Upload
@@ -76,6 +77,7 @@ const NoteForm = ({ onClose, onUpload, onUpdate, isUploading, editNote }) => {
               uploadType === 'link' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'
             }`}
             onClick={() => setUploadType('link')}
+            disabled={isUploading}
           >
             <LinkIcon size={16} />
             External Link
@@ -85,6 +87,7 @@ const NoteForm = ({ onClose, onUpload, onUpdate, isUploading, editNote }) => {
         <Input
           label="Title"
           name="title"
+          disabled={isUploading}
           value={formData.title}
           onChange={handleChange}
           placeholder="Ex: DSA Complete Guide"
@@ -95,6 +98,7 @@ const NoteForm = ({ onClose, onUpload, onUpdate, isUploading, editNote }) => {
           <Input
             label="Subject"
             name="subject"
+            disabled={isUploading}
             value={formData.subject}
             onChange={handleChange}
             placeholder="Ex: Computer Science"
@@ -105,6 +109,7 @@ const NoteForm = ({ onClose, onUpload, onUpdate, isUploading, editNote }) => {
             <label className="block text-sm font-medium text-gray-700 mb-1">Semester</label>
             <select
               name="semester"
+              disabled={isUploading}
               value={formData.semester}
               onChange={handleChange}
               required={!isEditMode}
@@ -121,6 +126,7 @@ const NoteForm = ({ onClose, onUpload, onUpdate, isUploading, editNote }) => {
         <Input
           label="Tags (comma separated)"
           name="tags"
+          disabled={isUploading}
           value={formData.tags}
           onChange={handleChange}
           placeholder="Ex: DSA, Trees, Graphs"
@@ -128,15 +134,24 @@ const NoteForm = ({ onClose, onUpload, onUpdate, isUploading, editNote }) => {
 
         {/* Dynamic Content based on upload type */}
         {uploadType === 'link' ? (
-          <Input
-            label="Google Drive / External Link"
-            name="externalLink"
-            value={formData.externalLink}
-            onChange={handleChange}
-            placeholder="https://drive.google.com/..."
-            icon={LinkIcon}
-            required={uploadType === 'link'}
-          />
+          <div>
+            <Input
+              label="Google Drive / External Link"
+              type="url"
+              name="externalLink"
+              disabled={isUploading}
+              value={formData.externalLink}
+              onChange={handleChange}
+              placeholder="https://drive.google.com/..."
+              icon={LinkIcon}
+              required
+            />
+            {existingAttachment && (
+              <p className="mt-2 text-sm text-gray-600">
+                Saving this link removes the previous upload from this note.
+              </p>
+            )}
+          </div>
         ) : (
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -163,6 +178,7 @@ const NoteForm = ({ onClose, onUpload, onUpdate, isUploading, editNote }) => {
                     <input
                       id="file-upload"
                       name="file-upload"
+                      disabled={isUploading}
                       type="file"
                       required={missingSource}
                       accept=".pdf,image/*"
